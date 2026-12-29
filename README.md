@@ -16,7 +16,7 @@ Cada atualização gera um release automático com o arquivo completo, já com o
 
 As duas coisas passam pelo workflow **Sync Instagram Unfollowers upstream**: ele usa o `.user.js` do repositório como base, coloca o código atual do projeto na `GETFL()`, atualiza o Gist permanente (de onde o Tampermonkey puxa a atualização automática) e cria o release. Não é preciso colar nada no Gist à mão.
 
-## O que o userscript v8.4.5 faz
+## O que o userscript v8.4.6 faz
 
 1. Compara o bundle local com o código publicado do projeto, lendo o `status/latest.json` que a Action mantém. Uma `GETFL()` vazia conta como atualização disponível.
 2. Quando há mudança, pede confirmação antes de buscar a nova versão.
@@ -38,7 +38,7 @@ O pacote está preparado para este repositório público:
 4. No repositório, abra **Settings → Secrets and variables → Actions → New repository secret**.
 5. Crie o secret chamado `GIST_TOKEN` e cole o token recém-criado.
 6. Abra **Actions → Sync Instagram Unfollowers upstream** e execute **Run workflow** para validar a primeira execução.
-7. No userscript v8.4.5, a constante `RG_REPO` já aponta para esse repositório. Se escolher outro nome/conta, altere só ela.
+7. No userscript v8.4.6, a constante `RG_REPO` já aponta para esse repositório. Se escolher outro nome/conta, altere só ela.
 8. O Gist permanente é atualizado pela Action a partir do `.user.js` do repositório.
 
 A Action também verifica o projeto a cada 15 minutos. A execução agendada pode sofrer atrasos do GitHub; o botão **Run workflow** é a opção imediata quando houver atualização.
@@ -52,7 +52,7 @@ A Action também verifica o projeto a cada 15 minutos. A execução agendada pod
 
 ## Arquivos
 
-- `Instagram_Doesnt_Follow_You_Back_v8.4.5.user.js`: userscript atualizado.
+- `Instagram_Doesnt_Follow_You_Back_v8.4.6.user.js`: userscript atualizado.
 - `.github/workflows/sync-upstream.yml`: workflow agendado e manual.
 - `scripts/sync-upstream.mjs`: rotina de atualização e publicação.
 - `status/latest.json`: estado de publicação consultado pelo userscript.
