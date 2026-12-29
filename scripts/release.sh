@@ -10,6 +10,8 @@ head -c 16 "$FILE" | grep -q '^// ==UserScript' || { echo "$FILE não é um user
 REPO="${GITHUB_REPOSITORY:?}"
 TAG="v${VERSION}"
 ASSET="https://github.com/${REPO}/releases/latest/download/$(basename "$FILE")"
+ASSETS=("$FILE")
+[[ -s THIRD_PARTY_NOTICES ]] && ASSETS+=("THIRD_PARTY_NOTICES")
 NOTES_FILE="$(mktemp)"
 cat > "$NOTES_FILE" <<NOTES
 ${NOTE}
@@ -21,10 +23,10 @@ ${ASSET}
 Versão: ${VERSION}
 NOTES
 if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
-  gh release upload "$TAG" "$FILE" --repo "$REPO" --clobber
+  gh release upload "$TAG" "${ASSETS[@]}" --repo "$REPO" --clobber
   gh release edit "$TAG" --repo "$REPO" --notes-file "$NOTES_FILE" --latest
 else
-  gh release create "$TAG" "$FILE" --repo "$REPO" --title "v${VERSION}" --notes-file "$NOTES_FILE" --target "${GITHUB_SHA:-main}" --latest
+  gh release create "$TAG" "${ASSETS[@]}" --repo "$REPO" --title "v${VERSION}" --notes-file "$NOTES_FILE" --target "${GITHUB_SHA:-main}" --latest
 fi
 rm -f "$NOTES_FILE"
 echo "Release ${TAG} pronto: ${ASSET}"

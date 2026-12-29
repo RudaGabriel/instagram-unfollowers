@@ -55,4 +55,5 @@ A Action também verifica o projeto a cada 15 minutos. A execução agendada pod
 - `.github/workflows/sync-upstream.yml`: workflow agendado e manual.
 - `scripts/sync-upstream.mjs`: rotina de atualização e publicação.
 - `status/latest.json`: estado de publicação consultado pelo userscript.
+- `THIRD_PARTY_NOTICES`: licença do código do projeto InstagramUnfollowers incluído no userscript.
 - `.github/workflows/release.yml` e `scripts/release.sh`: release automático com o userscript pronto para instalar.
