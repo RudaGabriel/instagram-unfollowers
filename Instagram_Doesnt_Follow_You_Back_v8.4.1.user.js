@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.4
+// @version      8.4.1
 // @description  insert the script created by @davidarroyo1234 / to check who doesn't follow you back
 // @author       Ruda Gabriel
 // @license      MIT
@@ -17,13 +17,14 @@
 // @connect      davidarroyo1234.github.io
 // @connect      gist.github.com
 // @connect      gist.githubusercontent.com
-// @connect      paw.gmcat.io
-// @connect      api.paste.gg
 // @connect      raw.githubusercontent.com
 // @match        http*://www.instagram.com/*
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
+// Changelog v8.4.1:
+// - Corrigido: com a GETFL() vazia a verificação parava em "não consegui extrair o código"; agora conta como atualização disponível.
+// - Corrigido: Pawste e paste.gg geravam links sem .user.js, que o Tampermonkey não abre como instalador; a atualização passa a vir do Gist (Action), cujo link abre o instalador.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -66,13 +67,13 @@ const checkUpstreamUpdates=(silent=true)=>{
             return;
         }
         const local=getLocalUpstreamCode();
-        if(!local||!remote){
+        if(!remote){
             setUpstreamState({at:Date.now(),err:"extract"});
             if(!silent) showCascadeAlert(ptBr?"❌ Não consegui extrair o código local ou remoto para comparar.":"❌ Could not extract the local or remote code for comparison.");
             panelApi?.sync?.();
             return;
         }
-        const localHash=hashUpstreamCode(local);
+        const localHash=local?hashUpstreamCode(local):(ptBr?"vazio":"empty");
         const remoteHash=hashUpstreamCode(remote);
         const available=local!==remote;
         const previous=getUpstreamState();
@@ -116,65 +117,17 @@ let rgPublishLock=false;
 const rgRequest=options=>new Promise(resolve=>{
     GM_xmlhttpRequest({...options,onload:r=>resolve({ok:r.status>=200&&r.status<300,status:r.status,response:r.response,responseText:String(r.responseText||""),headers:String(r.responseHeaders||"")}),onerror:()=>resolve({ok:false,status:0,response:null,responseText:"",headers:""}),ontimeout:()=>resolve({ok:false,status:0,response:null,responseText:"",headers:""})});
 });
-const bumpScriptVersion=v=>{
-    const parts=String(v||"0").split(".").map(n=>Math.max(0,parseInt(n,10)||0));
-    parts[parts.length-1]=(parts[parts.length-1]||0)+1;
-    return parts.join(".");
-};
-const buildUpdatedUserscript=async remote=>{
-    const current=await rgRequest({method:"GET",url:GIST_RAW+(GIST_RAW.includes("?")?"&":"?")+"rg_build="+Date.now(),timeout:30000});
-    if(!current.ok||!current.responseText.startsWith("// ==UserScript==")) return null;
-    const source=current.responseText;
-    const versionMatch=source.match(/^\/\/ @version\s+([^\r\n]+)/m);
-    const block=/function GETFL\s*\(\s*\)\s*\{[\s\S]*?\n\};(?=\s*\nlet Working)/;
-    if(!versionMatch||!block.test(source)||!remote) return null;
-    if(compareVersion(versionMatch[1].trim(),"8.4")<0) return {error:"base-old",version:versionMatch[1].trim()};
-    const updated=source.replace(block,()=>`function GETFL() {\n${remote}\n};`);
-    if(updated===source||!updated.includes(remote)) return null;
-    const baseVersion=compareVersion(versionMatch[1].trim(),VERSION)>0?versionMatch[1].trim():VERSION;
-    const nextVersion=bumpScriptVersion(baseVersion);
-    const finalScript=updated.replace(/^\/\/ @version\s+[^\r\n]+/m,`// @version      ${nextVersion}`);
-    if(!finalScript.startsWith("// ==UserScript==")||!finalScript.includes("function GETFL()")) return null;
-    return {script:finalScript,version:nextVersion};
-};
-const openUpdatedUserscript=(url,label,cleanup)=>{
+const openUpdatedUserscript=(url,label)=>{
     if(!/^https:\/\//i.test(url)) return false;
-    const tab=typeof GM_openInTab==="function"?GM_openInTab(url,{active:true,insert:true}):window.open(url,"_blank","noopener");
-    if(cleanup&&tab&&typeof tab.onclose==="function") tab.onclose(()=>cleanup());
+    if(typeof GM_openInTab==="function") GM_openInTab(url,{active:true,insert:true});
+    else window.open(url,"_blank","noopener");
     showCascadeAlert(ptBr?`✅ Userscript atualizado publicado em ${label}.<br>Abrindo o instalador do Tampermonkey...`:`✅ Updated userscript published through ${label}.<br>Opening the Tampermonkey installer...`);
     return true;
-};
-const publishWithPawste=async script=>{
-    const created=await rgRequest({method:"POST",url:"https://paw.gmcat.io/?ttl=1d&title=Instagram%20Unfollowers%20v8.4&lang=javascript",headers:{"Content-Type":"text/plain;charset=UTF-8","Accept":"text/plain"},data:script,timeout:30000});
-    if(!created.ok) return null;
-    const match=created.responseText.match(/https?:\/\/paw\.gmcat\.io\/([a-z0-9_-]+)/i);
-    if(!match) return null;
-    const rawUrl=`https://paw.gmcat.io/raw/${match[1]}`;
-    const check=await rgRequest({method:"GET",url:rawUrl,timeout:30000});
-    if(!check.ok||hashUpstreamCode(check.responseText.replace(/^\uFEFF/,""))!==hashUpstreamCode(script)) return null;
-    return {url:rawUrl,label:"Pawste"};
-};
-const publishWithPasteGG=async script=>{
-    const expires=new Date(Date.now()+24*60*60*1000).toISOString();
-    const created=await rgRequest({method:"POST",url:"https://api.paste.gg/v1/pastes",headers:{"Content-Type":"application/json","Accept":"application/json"},responseType:"json",data:JSON.stringify({name:"Instagram Unfollowers - atualização",description:"Userscript atualizado automaticamente",visibility:"unlisted",expires,files:[{name:"Instagram_Doesnt_Follow_You_Back.user.js",content:{format:"text",highlight_language:"javascript",value:script}}]}),timeout:30000});
-    const payload=created.response;
-    const paste=payload&&payload.status==="success"?payload.result:null;
-    const file=paste&&Array.isArray(paste.files)?paste.files[0]:null;
-    if(!created.ok||!paste?.id||!file?.id) return null;
-    const rawUrl=`https://paste.gg/p/anonymous/${encodeURIComponent(paste.id)}/files/${encodeURIComponent(file.id)}/raw`;
-    const check=await rgRequest({method:"GET",url:`https://api.paste.gg/v1/pastes/${encodeURIComponent(paste.id)}/files/${encodeURIComponent(file.id)}`,responseType:"json",timeout:30000});
-    const verifiedContent=check.response?.result?.content?.value;
-    if(!check.ok||typeof verifiedContent!=="string"||hashUpstreamCode(verifiedContent.replace(/^\uFEFF/,""))!==hashUpstreamCode(script)){
-        if(paste.deletion_key) await rgRequest({method:"DELETE",url:`https://api.paste.gg/v1/pastes/${encodeURIComponent(paste.id)}`,headers:{Authorization:`Key ${paste.deletion_key}`},timeout:15000});
-        return null;
-    }
-    const cleanup=paste.deletion_key?()=>rgRequest({method:"DELETE",url:`https://api.paste.gg/v1/pastes/${encodeURIComponent(paste.id)}`,headers:{Authorization:`Key ${paste.deletion_key}`},timeout:15000}):null;
-    return {url:rawUrl,label:"paste.gg",cleanup};
 };
 const fallbackGitHubActions=async expectedHash=>{
     const configured=GH_ACTIONS_RUN_URL.includes("/RudaGabriel/instagram-unfollowers-updater/")&&GH_ACTIONS_STATUS_URL.includes("/RudaGabriel/instagram-unfollowers-updater/");
     if(!configured){
-        showCascadeAlert(ptBr?"❌ Pawste e paste.gg falharam. O fallback GitHub Actions ainda não está configurado.":"❌ Pawste and paste.gg failed. GitHub Actions fallback is not configured.");
+        showCascadeAlert(ptBr?"❌ A atualização via GitHub Actions ainda não está configurada.":"❌ The GitHub Actions update is not configured.");
         return;
     }
     const readStatus=async()=>{
@@ -195,7 +148,7 @@ const fallbackGitHubActions=async expectedHash=>{
         return openUpdatedUserscript(GIST_RAW,"Gist principal");
     };
     if(openFromStatus(await readStatus())||await openFromMainGist()) return;
-    showNeonAlert(ptBr?`Pawste e paste.gg não conseguiram publicar a atualização.<br><br>O fallback seguro usa GitHub Actions. Na aba que será aberta, entre em <b>Actions</b> e clique em <b>Run workflow</b>. O token fica somente nos Secrets do GitHub; o userscript não recebe nem envia esse segredo.<br><br>Depois, esta página verificará o resultado automaticamente por até 10 minutos.`:`Pawste and paste.gg could not publish the update.<br><br>The secure fallback uses GitHub Actions. In the tab that opens, go to <b>Actions</b> and click <b>Run workflow</b>. The token stays in GitHub Secrets; the userscript never receives or sends it.<br><br>This page will check for the result automatically for up to 10 minutes.`,{confirm:ptBr?"Abrir GitHub Actions":"Open GitHub Actions",cancel:ptBr?"Cancelar":"Cancel"},accepted=>{
+    showNeonAlert(ptBr?`A atualização ainda não foi publicada no Gist.<br><br>Ela é montada pelo GitHub Actions. Na aba que será aberta, entre em <b>Actions</b> e clique em <b>Run workflow</b>. O token fica somente nos Secrets do GitHub; o userscript não recebe nem envia esse segredo.<br><br>Depois, esta página verificará o resultado automaticamente por até 10 minutos.`:`The update has not been published to the Gist yet.<br><br>It is built by GitHub Actions. In the tab that opens, go to <b>Actions</b> and click <b>Run workflow</b>. The token stays in GitHub Secrets; the userscript never receives or sends it.<br><br>This page will check for the result automatically for up to 10 minutes.`,{confirm:ptBr?"Abrir GitHub Actions":"Open GitHub Actions",cancel:ptBr?"Cancelar":"Cancel"},accepted=>{
         if(!accepted) return;
         if(typeof GM_openInTab==="function") GM_openInTab(GH_ACTIONS_RUN_URL,{active:true,insert:true});
         else window.open(GH_ACTIONS_RUN_URL,"_blank","noopener");
@@ -218,30 +171,14 @@ const buildAndPublishUpstreamUpdate=async expectedHash=>{
     msgStatus(ptBr?"Preparando atualização...":"Preparing update...");
     const release=()=>{rgPublishLock=false;panelApi?.sync?.()};
     const source=await rgRequest({method:"GET",url:UPSTREAM_PAGE+(UPSTREAM_PAGE.includes("?")?"&":"?")+"rg_build="+Date.now(),timeout:30000});
-    const upstream=source.ok?extractUpstreamCode(source.responseText):"";
+    let upstream="";
+    try{upstream=source.ok?extractUpstreamCode(source.responseText):""}catch(e){upstream=""}
     if(!upstream||hashUpstreamCode(upstream)!==expectedHash){
         release();
         showCascadeAlert(ptBr?"❌ O código original mudou durante a preparação. Verifique novamente.":"❌ The upstream code changed while preparing. Check again.");
         return;
     }
-    const built=await buildUpdatedUserscript(upstream);
-    if(built?.error==="base-old"){
-        release();
-        showCascadeAlert(ptBr?`⚠️ O Gist principal está na versão ${built.version}. Primeiro publique o arquivo v8.4 neste Gist permanente; depois o fluxo automático poderá preservar todas as personalizações.`:`⚠️ The main Gist is version ${built.version}. First publish the v8.4 file to this permanent Gist; then automatic updates can preserve all customizations.`);
-        return;
-    }
-    if(!built){
-        release();
-        showCascadeAlert(ptBr?"❌ Não consegui reconstruir o userscript a partir do Gist principal.":"❌ Could not rebuild the userscript from the main Gist.");
-        await fallbackGitHubActions(expectedHash);
-        return;
-    }
-    const pawste=await publishWithPawste(built.script);
-    if(pawste){release();openUpdatedUserscript(pawste.url,pawste.label);return;}
-    const pastegg=await publishWithPasteGG(built.script);
-    if(pastegg){release();openUpdatedUserscript(pastegg.url,pastegg.label,pastegg.cleanup);return;}
     release();
-    showCascadeAlert(ptBr?"⚠️ Pawste e paste.gg falharam. Acionando o fallback GitHub Actions.":"⚠️ Pawste and paste.gg failed. Starting the GitHub Actions fallback.");
     await fallbackGitHubActions(expectedHash);
 };
 const css=`
