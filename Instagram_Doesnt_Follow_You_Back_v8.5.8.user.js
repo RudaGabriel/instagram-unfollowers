@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.5.7
+// @version      8.5.8
 // @description  Shows who doesn't follow you back on Instagram (InstagramUnfollowers)
 // @author       Ruda Gabriel
 // @license      MIT
@@ -9,7 +9,7 @@
 // @updateURL    https://gist.github.com/RudaGabriel/50499db214cfdf871696c0b410c73e2c/raw/
 // @downloadURL  https://gist.github.com/RudaGabriel/50499db214cfdf871696c0b410c73e2c/raw/instagram-dfyb.user.js
 // @supportURL   https://gist.github.com/RudaGabriel/50499db214cfdf871696c0b410c73e2c#new_comment_field
-// @icon         https://icons.duckduckgo.com/ip2/instagram.com.ico
+// @icon         https://raw.githubusercontent.com/RudaGabriel/instagram-unfollowers/main/assets/icon-128.png
 // @noframes     true
 // @grant        GM_xmlhttpRequest
 // @grant        GM_info
@@ -27,10 +27,8 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.5.7:
-// - Follow contínuo: as recargas automáticas da página (quando o Instagram não exibe a lista ou o botão) passam a ter limite de 3 a cada 10 minutos; acima disso, o follow contínuo é interrompido com um aviso, evitando recargas sem fim.
-// - Atualização automática: quando este navegador já bloqueou a execução direta nas últimas 24 horas, a nova tentativa é dispensada e o link de instalação é exibido de imediato.
-// - Removida a permissão GM_openInTab, que não era mais utilizada.
+// Changelog v8.5.8:
+// - Ícone do script no Tampermonkey passa a ser o ícone do painel (câmera com chave de ferramenta).
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
