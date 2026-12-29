@@ -1,67 +1,69 @@
-# Instagram Unfollowers — atualização automática com fallback GitHub Actions
+# Instagram Unfollowers
 
-Este pacote acompanha o bundle oficial do projeto InstagramUnfollowers (localizado pelo ID do repositório no GitHub), substitui somente o `GETFL()` do userscript e preserva o restante das personalizações de Ruda.
+A Tampermonkey userscript that shows who doesn't follow you back on Instagram, with a floating control panel, an ad blocker for the feed, and updates that install themselves. A GitHub Actions workflow keeps it in sync with the latest published build of the [InstagramUnfollowers](THIRD_PARTY_NOTICES) project.
 
+> Português: [README.pt-BR.md](README.pt-BR.md)
 
-## Instalar
+## Install
 
-Com o Tampermonkey, Violentmonkey ou Greasemonkey instalado, abra:
+1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/), Violentmonkey, or Greasemonkey.
+2. Open the latest build and confirm the installation:
 
-https://github.com/RudaGabriel/instagram-unfollowers/releases/latest/download/instagram-unfollowers.user.js
+   **https://github.com/RudaGabriel/instagram-unfollowers/releases/latest/download/instagram-unfollowers.user.js**
 
-Existe um único release, chamado `latest`, cujo arquivo é substituído a cada atualização, já com o código mais recente do projeto:
+3. Go to [instagram.com](https://www.instagram.com/). The **RG Tools** panel appears in the top right corner.
 
-- quando o `.user.js` deste repositório muda no `main`;
-- quando o projeto InstagramUnfollowers publica código novo.
+There is a single release, tagged `latest`. Its file is replaced on every update, so the link above always points to the newest build.
 
-As duas coisas passam pelo workflow **Sync Instagram Unfollowers upstream**: ele usa o `.user.js` do repositório como base, coloca o código atual do projeto na `GETFL()`, atualiza o Gist permanente (de onde o Tampermonkey puxa a atualização automática) e cria o release. Não é preciso colar nada no Gist à mão.
+## Features
 
-## O que o userscript v8.5.7 faz
+- **Detect Unfollowers:** opens the InstagramUnfollowers app to list the accounts that don't follow you back, with search, filters, whitelist, and batch unfollow.
+- **Pending follow requests:** inside Detect Unfollowers, the **Manage Pending Requests** box reads the `pending_follow_requests.json` file from your Instagram data export, so you can review and cancel requests you sent.
+- **Mark all:** selects every result across all pages.
+- **Anti-ads:** hides sponsored posts the moment they appear, without breaking feed scrolling. Detection relies on the ad link inside each sponsored post, so it works in any language, with the "Sponsored" label as a fallback.
+- **Continuous follow:** follows suggested accounts on `/explore/people/` at a safe pace (default: one action every 2 minutes, up to 20 per hour and 100 per 24 hours). It stops at Instagram's first limit or block warning.
+- **Zoom out and Scroll up:** a compact feed view and a back-to-top button.
+- **Settings:** follow interval and limits, automatic update checks, and check frequency, with a restore defaults option.
+- **Restore panel:** a Tampermonkey menu command that brings the panel back if it ends up off screen.
+- **Language:** Portuguese for any Portuguese browser locale, US English for everything else.
 
-1. De hora em hora (frequência ajustável em **Configurações**) e no botão de verificar, lê a versão publicada no Gist.
-2. Se houver versão nova, tenta aplicá-la na hora, sem recarregar. Em páginas cuja política de segurança bloqueia essa execução (o caso do Instagram na maioria dos navegadores), o painel e o aviso mostram o link de instalação do último release.
-3. Depois de instalar pelo link, ao voltar para a aba do Instagram a página recarrega sozinha com a versão nova; outras abas abertas com versão anterior também se atualizam.
-4. O Tampermonkey também instala a versão nova pela verificação automática dele (`@updateURL` aponta para o Gist).
-5. O menu do Tampermonkey tem **Restaurar painel**, que traz o painel de volta à posição padrão.
-6. Idioma: qualquer português usa pt-BR; os demais idiomas usam inglês dos EUA.
-7. **Configurações** define o intervalo e os limites do follow contínuo (padrão: 2 minutos, 20 por hora e 100 a cada 24 horas) e a verificação automática de atualizações.
-8. O follow contínuo para ao primeiro aviso de limite ou bloqueio do Instagram e após 3 recargas seguidas em 10 minutos.
-9. O Anti-ads oculta posts patrocinados por CSS no instante em que aparecem, com a detecção pelo rótulo "Patrocinado" como reforço, sem travar a rolagem do feed.
-10. As solicitações de seguir pendentes são gerenciadas pela caixa "Manage Pending Requests" do Detectar Unfollowers, com o arquivo `pending_follow_requests.json` da exportação de dados do Instagram.
+> **Warning:** automated following violates Instagram's Terms of Use and may lead to an action block or account suspension. Use it at your own risk.
 
-## Configuração do fallback GitHub Actions
+## How updates work
 
-O pacote está preparado para este repositório público:
+1. Every 15 minutes, the **Sync Instagram Unfollowers upstream** workflow fetches the latest build published by the InstagramUnfollowers project.
+2. When that build changes, or when the userscript in this repository changes, the workflow injects the new build into the userscript, publishes it to the permanent Gist used by `@updateURL`, and replaces the file in the `latest` release.
+3. In the browser, the userscript checks for a new version every hour. When Instagram's security policy blocks applying it on the spot, the panel shows an install link. After you install it, the Instagram tab reloads with the new version, and other open tabs update too.
+4. Tampermonkey also installs new versions through its own automatic update check.
 
-`RudaGabriel/instagram-unfollowers`
+If the upstream page changes format and the build can't be found, the run fails, nothing is published, and the last working version stays in place.
 
-1. Crie um repositório **público** com exatamente esse nome na conta RudaGabriel.
-2. Envie o conteúdo deste pacote para a raiz do repositório, preservando `.github/workflows`, `scripts` e `status`.
-3. Na conta GitHub, crie um Personal Access Token (classic) com o escopo mínimo `gist`.
-4. No repositório, abra **Settings → Secrets and variables → Actions → New repository secret**.
-5. Crie o secret chamado `GIST_TOKEN` e cole o token recém-criado.
-6. Abra **Actions → Sync Instagram Unfollowers upstream** e execute **Run workflow** para validar a primeira execução.
-7. No userscript v8.5.7, a constante `RG_REPO` já aponta para esse repositório. Se escolher outro nome/conta, altere só ela.
-8. O Gist permanente é atualizado pela Action a partir do `.user.js` do repositório.
+## Repository setup
 
-A Action também verifica o projeto a cada 15 minutos. A execução agendada pode sofrer atrasos do GitHub; o botão **Run workflow** é a opção imediata quando houver atualização.
+1. Create a classic personal access token with only the `gist` scope.
+2. In the repository, open **Settings → Secrets and variables → Actions** and add a secret named `GIST_TOKEN` with that token.
+3. Open **Actions → Sync Instagram Unfollowers upstream** and click **Run workflow** to validate the first run.
+4. The `RG_REPO` constant in the userscript points to this repository. Change only that value if you fork it under another name.
 
-## Segurança
+GitHub disables scheduled workflows after 60 days without repository activity. The `keepalive.yml` workflow runs on the 1st of every month, records `status/keepalive.txt`, and confirms the sync workflow is still enabled.
 
-- Nunca coloque `GIST_TOKEN` no userscript, em arquivos do repositório ou em logs.
-- O workflow usa o secret somente no runner do GitHub Actions.
-- O `GITHUB_TOKEN` automático da Action tem apenas `contents: write` para atualizar `status/latest.json`.
-- Como o token antigo apareceu em um arquivo de código enviado anteriormente, considere-o comprometido: revogue-o e crie um token novo. Não reutilize o token exposto.
+## Files
 
-## Arquivos
+| File | Purpose |
+| --- | --- |
+| `Instagram_Doesnt_Follow_You_Back_v*.user.js` | The userscript (base code; the workflow injects the upstream build). |
+| `.github/workflows/sync-upstream.yml` | Scheduled and manual sync, Gist update, and release. |
+| `.github/workflows/keepalive.yml` | Monthly maintenance commit that keeps scheduled runs active. |
+| `scripts/sync-upstream.mjs` | Fetches the upstream build, injects it, and publishes. |
+| `scripts/release.sh` | Maintains the single `latest` release. |
+| `status/latest.json` | Publication status read by the userscript. |
+| `THIRD_PARTY_NOTICES` | License of the bundled InstagramUnfollowers code. |
 
-- `Instagram_Doesnt_Follow_You_Back_v8.5.7.user.js`: userscript atualizado.
-- `.github/workflows/sync-upstream.yml`: workflow agendado e manual.
-- `scripts/sync-upstream.mjs`: rotina de atualização e publicação.
-- `status/latest.json`: estado de publicação consultado pelo userscript.
-- `THIRD_PARTY_NOTICES`: licença do código do projeto InstagramUnfollowers incluído no userscript.
-- `scripts/release.sh`: release automático com o userscript pronto para instalar.
+## Security
 
-## Manutenção automática
+- Never put `GIST_TOKEN` in the userscript, in repository files, or in logs. The workflow uses it only on the GitHub Actions runner.
+- The workflow's built-in `GITHUB_TOKEN` only needs `contents: write` to update the status file and the release.
 
-O GitHub desativa execuções agendadas após 60 dias sem atividade. O fluxo `keepalive.yml` roda no dia 1 de cada mês, grava `status/keepalive.txt` e confirma que a sincronização continua habilitada.
+## License
+
+The userscript is released under the MIT License. The bundled InstagramUnfollowers code keeps its own MIT license, reproduced in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
