@@ -1,0 +1,38 @@
+name: Sync Instagram Unfollowers upstream
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram-unfollowers-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout updater repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Build and publish updated userscript
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+        run: node scripts/sync-upstream.mjs
+      - name: Publish status for the userscript
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add status/latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Atualiza status do userscript"
+            git push
+          fi
