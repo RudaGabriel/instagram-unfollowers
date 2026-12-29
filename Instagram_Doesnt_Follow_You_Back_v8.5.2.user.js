@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.5.1
+// @version      8.5.2
 // @description  Shows who doesn't follow you back on Instagram (InstagramUnfollowers)
 // @author       Ruda Gabriel
 // @license      MIT
@@ -26,13 +26,11 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.5.1:
-// - Anti-ads: posts patrocinados que carregam o rótulo depois de aparecer na tela agora são escondidos (antes o post era conferido uma única vez, ainda vazio, e nunca mais).
-// - Anti-ads: o rótulo é procurado em todo texto curto do cabeçalho do post (não só em <span>), inclusive "Patrocinado · Saiba mais" e variações com ponto.
-// - Anti-ads: anúncios fora de <article> (vídeos do feed) também são escondidos.
-// - Follow contínuo: intervalo de 2 minutos, limite de 20 por hora e de 100 a cada 24 horas, com contagem mantida entre recarregamentos; interrupção automática quando o Instagram exibe aviso de limite ou bloqueio.
-// - Novo botão Configurações no topo do painel: intervalo e limites do follow contínuo, verificação automática de atualizações e sua frequência, com opção de restaurar os padrões.
-// - Todos os textos do painel, avisos e diálogos foram reescritos em linguagem formal.
+// Changelog v8.5.2:
+// - Atualização automática: quando a nova versão não pode ser aplicada na hora, o aviso informa o motivo exato e o que fazer, em vez de uma mensagem genérica.
+// - Atualização automática: se o navegador bloquear a execução direta (política de segurança), o script registra o bloqueio e deixa a instalação a cargo da verificação automática do Tampermonkey; as verificações automáticas seguintes não exibem o aviso novamente.
+// - Botão Voltar ao topo movido para cima do botão Mensagens do Instagram, que ele cobria.
+// - Detalhes técnicos da falha passam a ser registrados no console com o prefixo [RG Tools].
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -162,6 +160,7 @@ const RG_JUST_KEY="rg_just_updated";
 const RG_HOSTED_FLAG=typeof RG_HOSTED!=="undefined"&&RG_HOSTED===true;
 const RG_INSTANCE=`${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const rgAlive=()=>globalThis.__rgActiveInstance===RG_INSTANCE;
+const RG_BLOCK_KEY="rg_self_blocked";
 let rgMainObs=null,rgCheckInterval=null,rgMutTimer=0,rgSelfLock=false,rgPendingSelf=null,rgMenuId=null;
 const gmGet=(k,d)=>{try{return typeof GM_getValue==="function"?GM_getValue(k,d):d}catch{return d}};
 const gmSet=(k,v)=>{try{if(typeof GM_setValue==="function") GM_setValue(k,v)}catch{}};
@@ -185,7 +184,12 @@ const rgValidateScript=(text,expectedVersion)=>{
     if(compareVersion(version,VERSION)<=0) return {ok:false,err:"not-newer"};
     const block=t.match(/function GETFL\s*\(\s*\)\s*\{\s*([\s\S]*?)\n\};(?=\s*\nlet Working)/);
     if(!block||!block[1].trim()) return {ok:false,err:"bundle"};
-    try{new Function(...RG_GM_NAMES,t)}catch(e){return {ok:false,err:"blocked"}}
+    try{new Function(...RG_GM_NAMES,t)}catch(e){
+        const msg=String(e&&e.message||e);
+        const csp=(e&&e.name==="EvalError")||/unsafe-eval|content security|refused to evaluate|not allowed/i.test(msg);
+        console.warn("[RG Tools] a nova versão não pôde ser compilada:",e);
+        return {ok:false,err:csp?"blocked":"syntax",detail:msg};
+    }
     return {ok:true,version,code:t};
 };
 // Encerra esta instância: tira o painel e os elementos, para observadores e timers.
@@ -228,7 +232,26 @@ const rgSelfUpdate=(text,remoteVersion,silent)=>{
     try{
         const v=rgValidateScript(text,remoteVersion);
         if(!v.ok){
-            if(v.err!=="not-newer"&&!silent) showCascadeAlert(ptBr?"Foi encontrada uma nova versão, porém não foi possível aplicá-la automaticamente neste momento.":"A new version was found, but it could not be applied automatically at this time.","warn");
+            if(v.err==="not-newer") return;
+            console.warn("[RG Tools] atualização automática não aplicada:",v.err,v.detail||"");
+            if(v.err==="blocked") gmSet(RG_BLOCK_KEY,{version:remoteVersion||"",at:Date.now()});
+            if(silent) return;
+            const M=ptBr?{
+                blocked:"O navegador bloqueou a execução direta da nova versão por política de segurança da página.<br>A versão <b>"+rgEsc(remoteVersion||"")+"</b> será instalada pela verificação automática do Tampermonkey. Para instalar agora, abra o painel do Tampermonkey e utilize a opção de verificar atualizações.",
+                syntax:"A nova versão publicada contém um erro e não foi aplicada. A versão atual permanece em uso.",
+                bundle:"A nova versão publicada está incompleta e não foi aplicada. A versão atual permanece em uso.",
+                header:"O arquivo publicado não é um userscript válido e não foi aplicado.",
+                version:"Não foi possível identificar a versão do arquivo publicado.",
+                "version-mismatch":"A versão baixada difere da versão anunciada. Uma nova tentativa será feita na próxima verificação."
+            }:{
+                blocked:"The browser blocked direct execution of the new version due to the page's security policy.<br>Version <b>"+rgEsc(remoteVersion||"")+"</b> will be installed by Tampermonkey's automatic check. To install it now, open the Tampermonkey dashboard and use the check for updates option.",
+                syntax:"The published version contains an error and was not applied. The current version remains in use.",
+                bundle:"The published version is incomplete and was not applied. The current version remains in use.",
+                header:"The published file is not a valid userscript and was not applied.",
+                version:"The version of the published file could not be identified.",
+                "version-mismatch":"The downloaded version differs from the announced version. Another attempt will be made at the next check."
+            };
+            showCascadeAlert(M[v.err]||(ptBr?"Não foi possível aplicar a nova versão automaticamente.":"The new version could not be applied automatically."),v.err==="blocked"?"info":"warn");
             return;
         }
         const stored={version:v.version,code:v.code,hash:hashUpstreamCode(v.code),at:Date.now()};
@@ -322,7 +345,7 @@ const css=`
 #rg-floating-panel .rg-small{font-size:11px;color:var(--rg-muted);line-height:1.5;padding:0 2px}
 #rg-floating-panel .rg-small code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10.5px;padding:1px 5px;border-radius:5px;background:rgba(255,255,255,.07);color:var(--rg-text)}
 #rg-floating-panel .rg-btn:focus-visible,#rg-floating-panel .rg-iconbtn:focus-visible,#rg-floating-panel .rg-toggle:focus-visible,.scrollRGup:focus-visible,.rg-toast-x:focus-visible,.rg-toasts-clear:focus-visible,.rg-modal button:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
-.scrollRGup{position:fixed;bottom:22px;right:22px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;background:var(--rg-bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--rg-line2);box-shadow:0 10px 26px rgba(0,0,0,.4);opacity:0;transform:translateY(16px);transition:opacity .3s ease,transform .3s ease,background .15s ease;z-index:2147483646}
+.scrollRGup{position:fixed;bottom:96px;right:26px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;background:var(--rg-bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--rg-line2);box-shadow:0 10px 26px rgba(0,0,0,.4);opacity:0;transform:translateY(16px);transition:opacity .3s ease,transform .3s ease,background .15s ease;z-index:2147483646}
 .scrollRGup.show{opacity:1;transform:translateY(0)}
 .scrollRGup.hide{opacity:0;transform:translateY(16px);pointer-events:none}
 .scrollRGup:hover{background:linear-gradient(135deg,var(--rg-a1),var(--rg-a2))}
