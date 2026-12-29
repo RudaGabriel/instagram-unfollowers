@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.4.4
+// @version      8.4.5
 // @description  Shows who doesn't follow you back on Instagram (InstagramUnfollowers)
 // @author       Ruda Gabriel
 // @license      MIT
@@ -21,10 +21,8 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.4.4:
-// - A checagem do projeto original passa a ler o status publicado pela própria Action (repositório instagram-unfollowers), sem acessar nem citar o autor do projeto.
-// - Removidos nomes de terceiros da descrição e dos @connect.
-// - Links da Action e do status apontam para o repositório renomeado instagram-unfollowers.
+// Changelog v8.4.5:
+// - A atualização abre o instalador pelo release do GitHub; o Gist temporário deixou de existir.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -163,8 +161,8 @@ const fallbackGitHubActions=async expectedHash=>{
     };
     const openFromStatus=status=>{
         if(!status||status.upstream_hash!==expectedHash) return false;
-        const url=status.temporary_raw_url||status.permanent_raw_url;
-        return url?openUpdatedUserscript(url,"GitHub Actions"):false;
+        const url=[status.install_url,status.permanent_raw_url].find(u=>typeof u==="string"&&/^https:\/\/(github\.com|gist\.githubusercontent\.com)\//.test(u));
+        return url?openUpdatedUserscript(url,url===status.install_url?"release":"Gist"):false;
     };
     const openFromMainGist=async()=>{
         const r=await rgRequest({method:"GET",url:GIST_RAW+(GIST_RAW.includes("?")?"&":"?")+"rg_fallback="+Date.now(),timeout:20000});
