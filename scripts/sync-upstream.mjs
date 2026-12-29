@@ -46,7 +46,7 @@ const extractUpstream = html => {
     const start = html.indexOf(startToken);
     const end = html.lastIndexOf(endToken);
     if (start < 0 || end < start + startToken.length) throw new Error("Não encontrei os marcadores do bundle original na página upstream.");
-    return JSON.parse('"' + html.slice(start + startToken.length, end) + '"');
+    return String(JSON.parse('"' + html.slice(start + startToken.length, end) + '"')).trim();
 };
 
 const versionOf = script => {
