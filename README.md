@@ -16,17 +16,18 @@ Existe um único release, chamado `latest`, cujo arquivo é substituído a cada 
 
 As duas coisas passam pelo workflow **Sync Instagram Unfollowers upstream**: ele usa o `.user.js` do repositório como base, coloca o código atual do projeto na `GETFL()`, atualiza o Gist permanente (de onde o Tampermonkey puxa a atualização automática) e cria o release. Não é preciso colar nada no Gist à mão.
 
-## O que o userscript v8.5.6 faz
+## O que o userscript v8.5.7 faz
 
-1. De hora em hora (e no botão de verificar), lê a versão publicada no Gist.
-2. Se houver versão nova, baixa, confere (cabeçalho, versão maior, `GETFL()` com código e sintaxe) e passa a rodar a versão nova na hora, sem abrir aba, sem recarregar a página e sem pedir confirmação.
-3. A versão baixada fica guardada e continua valendo nas próximas visitas, até o Tampermonkey instalar a mesma versão pela atualização automática dele.
-4. Se houver uma tarefa em andamento (Marcar todos ou um diálogo aberto), a troca espera ela terminar.
+1. De hora em hora (frequência ajustável em **Configurações**) e no botão de verificar, lê a versão publicada no Gist.
+2. Se houver versão nova, tenta aplicá-la na hora, sem recarregar. Em páginas cuja política de segurança bloqueia essa execução (o caso do Instagram na maioria dos navegadores), o painel e o aviso mostram o link de instalação do último release.
+3. Depois de instalar pelo link, ao voltar para a aba do Instagram a página recarrega sozinha com a versão nova; outras abas abertas com versão anterior também se atualizam.
+4. O Tampermonkey também instala a versão nova pela verificação automática dele (`@updateURL` aponta para o Gist).
 5. O menu do Tampermonkey tem **Restaurar painel**, que traz o painel de volta à posição padrão.
 6. Idioma: qualquer português usa pt-BR; os demais idiomas usam inglês dos EUA.
-7. O botão **Configurações** no topo do painel define o intervalo e os limites do follow contínuo (padrão: 2 minutos, 20 por hora e 100 a cada 24 horas) e a verificação automática de atualizações.
-8. O follow contínuo é interrompido automaticamente quando o Instagram exibe aviso de limite ou bloqueio de ações.
-9. O Anti-ads esconde posts patrocinados, inclusive os que recebem o rótulo depois de aparecer.
+7. **Configurações** define o intervalo e os limites do follow contínuo (padrão: 2 minutos, 20 por hora e 100 a cada 24 horas) e a verificação automática de atualizações.
+8. O follow contínuo para ao primeiro aviso de limite ou bloqueio do Instagram e após 3 recargas seguidas em 10 minutos.
+9. O Anti-ads oculta posts patrocinados por CSS no instante em que aparecem, com a detecção pelo rótulo "Patrocinado" como reforço, sem travar a rolagem do feed.
+10. As solicitações de seguir pendentes são gerenciadas pela caixa "Manage Pending Requests" do Detectar Unfollowers, com o arquivo `pending_follow_requests.json` da exportação de dados do Instagram.
 
 ## Configuração do fallback GitHub Actions
 
@@ -40,7 +41,7 @@ O pacote está preparado para este repositório público:
 4. No repositório, abra **Settings → Secrets and variables → Actions → New repository secret**.
 5. Crie o secret chamado `GIST_TOKEN` e cole o token recém-criado.
 6. Abra **Actions → Sync Instagram Unfollowers upstream** e execute **Run workflow** para validar a primeira execução.
-7. No userscript v8.5.6, a constante `RG_REPO` já aponta para esse repositório. Se escolher outro nome/conta, altere só ela.
+7. No userscript v8.5.7, a constante `RG_REPO` já aponta para esse repositório. Se escolher outro nome/conta, altere só ela.
 8. O Gist permanente é atualizado pela Action a partir do `.user.js` do repositório.
 
 A Action também verifica o projeto a cada 15 minutos. A execução agendada pode sofrer atrasos do GitHub; o botão **Run workflow** é a opção imediata quando houver atualização.
@@ -54,7 +55,7 @@ A Action também verifica o projeto a cada 15 minutos. A execução agendada pod
 
 ## Arquivos
 
-- `Instagram_Doesnt_Follow_You_Back_v8.5.6.user.js`: userscript atualizado.
+- `Instagram_Doesnt_Follow_You_Back_v8.5.7.user.js`: userscript atualizado.
 - `.github/workflows/sync-upstream.yml`: workflow agendado e manual.
 - `scripts/sync-upstream.mjs`: rotina de atualização e publicação.
 - `status/latest.json`: estado de publicação consultado pelo userscript.
