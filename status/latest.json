@@ -1,8 +1,10 @@
 {
-  "status": "not-configured",
-  "upstream_hash": "",
-  "temporary_raw_url": "",
+  "status": "success",
+  "version": "8.1798563192672",
+  "upstream_hash": "984f62ed",
+  "temporary_raw_url": "https://gist.githubusercontent.com/RudaGabriel/4d0507a295a9056e86379109f6e35d22/raw/7e2bba057afb2f59971a1896574cda9468d1deed/instagram-dfyb.user.js",
   "permanent_raw_url": "https://gist.githubusercontent.com/RudaGabriel/50499db214cfdf871696c0b410c73e2c/raw/instagram-dfyb.user.js",
-  "temp_gist_id": null,
-  "created_at": null
+  "temp_gist_id": "4d0507a295a9056e86379109f6e35d22",
+  "created_at": "2026-12-29T16:53:16.251Z",
+  "checked_at": "2026-12-29T16:53:16.251Z"
 }
