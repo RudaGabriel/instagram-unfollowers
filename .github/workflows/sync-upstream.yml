@@ -24,9 +24,17 @@ jobs:
         with:
           node-version: "22"
       - name: Build and publish updated userscript
+        id: build
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
         run: node scripts/sync-upstream.mjs
+      - name: Create release with the installable userscript
+        if: steps.build.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+          FILE: ${{ steps.build.outputs.file }}
+        run: bash scripts/release.sh "Atualização automática com o código mais recente do projeto InstagramUnfollowers."
       - name: Publish status for the userscript
         run: |
           git config user.name "github-actions[bot]"

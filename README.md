@@ -2,6 +2,18 @@
 
 Este pacote acompanha o bundle oficial do projeto InstagramUnfollowers (localizado pelo ID do repositório no GitHub), substitui somente o `GETFL()` do userscript e preserva o restante das personalizações de Ruda.
 
+
+## Instalar
+
+Com o Tampermonkey, Violentmonkey ou Greasemonkey instalado, abra:
+
+https://github.com/RudaGabriel/instagram-unfollowers/releases/latest/download/instagram-unfollowers.user.js
+
+Cada atualização gera um release automático com o arquivo completo, já com o código mais recente do projeto:
+
+- quando o `.user.js` deste repositório muda no `main` (workflow **Release userscript**);
+- quando a Action de sincronização publica uma versão nova do projeto (workflow **Sync Instagram Unfollowers upstream**).
+
 ## O que o userscript v8.4.4 faz
 
 1. Compara o bundle local com o código publicado do projeto, lendo o `status/latest.json` que a Action mantém. Uma `GETFL()` vazia conta como atualização disponível.
@@ -43,3 +55,4 @@ A Action também verifica o projeto a cada 15 minutos. A execução agendada pod
 - `.github/workflows/sync-upstream.yml`: workflow agendado e manual.
 - `scripts/sync-upstream.mjs`: rotina de atualização e publicação.
 - `status/latest.json`: estado de publicação consultado pelo userscript.
+- `.github/workflows/release.yml` e `scripts/release.sh`: release automático com o userscript pronto para instalar.

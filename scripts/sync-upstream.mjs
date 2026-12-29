@@ -7,8 +7,22 @@ const GIST_RAW = `https://gist.githubusercontent.com/RudaGabriel/${GIST_ID}/raw/
 const UPSTREAM_REPO_ID = 291759250;
 const STATUS_FILE = "status/latest.json";
 const TOKEN = process.env.GIST_TOKEN;
+const MODE = process.env.MODE === "repo" ? "repo" : "gist";
+const API_TOKEN = TOKEN || process.env.GITHUB_TOKEN || "";
+const DIST_FILE = "dist/instagram-unfollowers.user.js";
+const setOutput = (key, value) => {
+    if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${value}\n`);
+};
+const writeDist = (script, version) => {
+    if (!/^[0-9]+(\.[0-9]+)*$/.test(version)) throw new Error(`Versão inválida para release: ${version}`);
+    fs.mkdirSync("dist", { recursive: true });
+    fs.writeFileSync(DIST_FILE, script);
+    setOutput("published", "true");
+    setOutput("version", version);
+    setOutput("file", DIST_FILE);
+};
 
-if (!TOKEN) throw new Error("Configure o Secret GIST_TOKEN com um token GitHub que tenha escopo gist.");
+if (MODE === "gist" && !TOKEN) throw new Error("Configure o Secret GIST_TOKEN com um token GitHub que tenha escopo gist.");
 
 const github = async (url, method = "GET", body) => {
     const response = await fetch(url, {
@@ -34,7 +48,7 @@ const getText = async url => {
 
 const resolveUpstreamPage = async () => {
     const response = await fetch(`https://api.github.com/repositories/${UPSTREAM_REPO_ID}`, {
-        headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${TOKEN}`, "X-GitHub-Api-Version": "2022-11-28" }
+        headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(API_TOKEN ? { Authorization: `Bearer ${API_TOKEN}` } : {}) }
     });
     if (!response.ok) throw new Error(`Não consegui localizar o repositório do projeto (HTTP ${response.status}).`);
     const data = await response.json();
@@ -95,6 +109,24 @@ const replaceBundle = (script, bundle) => {
     const nextVersion = compareVersion(timestampVersion, currentVersion) > 0 ? timestampVersion : bumpVersion(currentVersion);
     return updated.replace(/^\/\/ @version\s+[^\r\n]+/m, `// @version      ${nextVersion}`);
 };
+
+if (MODE === "repo") {
+    // Monta o userscript do repositório com o bundle atual do projeto, para o release.
+    const files = fs.readdirSync(".").filter(name => /\.user\.js$/i.test(name)).sort();
+    if (files.length !== 1) throw new Error(`Esperava 1 userscript na raiz do repositório, achei ${files.length}.`);
+    const base = fs.readFileSync(files[0], "utf8");
+    if (!base.startsWith("// ==UserScript==")) throw new Error(`${files[0]} não parece um userscript.`);
+    const page = await resolveUpstreamPage();
+    const bundle = extractUpstream(await getText(`${page}?cache=${Date.now()}`));
+    const block = /function GETFL\s*\(\s*\)\s*\{[\s\S]*?\n\};(?=\s*\nlet Working)/;
+    if (!block.test(base)) throw new Error("Não consegui identificar o bloco GETFL() no userscript do repositório.");
+    const built = base.replace(block, () => `function GETFL() {\n${bundle}\n};`);
+    if (built === base || !built.includes(bundle)) throw new Error("A substituição do bundle não foi validada.");
+    const version = versionOf(built);
+    writeDist(built, version);
+    console.log(`Userscript ${version} montado a partir de ${files[0]} para release.`);
+    process.exit(0);
+}
 
 const status = fs.existsSync(STATUS_FILE) ? JSON.parse(fs.readFileSync(STATUS_FILE, "utf8")) : {};
 let statusChanged = false;
@@ -169,5 +201,6 @@ if (upstreamHash === currentHash) {
     };
     fs.mkdirSync("status", { recursive: true });
     fs.writeFileSync(STATUS_FILE, JSON.stringify(newStatus, null, 2) + "\n");
+    writeDist(updatedScript, version);
     console.log(`Publicado userscript ${version}. Status: ${statusUrl}`);
 }
