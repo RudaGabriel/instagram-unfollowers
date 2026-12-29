@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.5.0
+// @version      8.5.1
 // @description  Shows who doesn't follow you back on Instagram (InstagramUnfollowers)
 // @author       Ruda Gabriel
 // @license      MIT
@@ -26,11 +26,13 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.5.0:
-// - Atualização automática: quando sai versão nova, o script baixa, confere e passa a rodar a versão nova na hora, sem abrir aba, sem recarregar a página e sem link de instalar.
-// - A versão baixada fica guardada e continua valendo nas próximas visitas até o Tampermonkey instalar a mesma versão.
-// - Menu do Tampermonkey com "Restaurar painel", que traz o painel de volta à posição padrão e aberto.
-// - Idioma automático: qualquer português (pt-BR, pt-PT etc.) usa português do Brasil; os demais idiomas usam inglês dos EUA.
+// Changelog v8.5.1:
+// - Anti-ads: posts patrocinados que carregam o rótulo depois de aparecer na tela agora são escondidos (antes o post era conferido uma única vez, ainda vazio, e nunca mais).
+// - Anti-ads: o rótulo é procurado em todo texto curto do cabeçalho do post (não só em <span>), inclusive "Patrocinado · Saiba mais" e variações com ponto.
+// - Anti-ads: anúncios fora de <article> (vídeos do feed) também são escondidos.
+// - Follow contínuo: intervalo de 2 minutos, limite de 20 por hora e de 100 a cada 24 horas, com contagem mantida entre recarregamentos; interrupção automática quando o Instagram exibe aviso de limite ou bloqueio.
+// - Novo botão Configurações no topo do painel: intervalo e limites do follow contínuo, verificação automática de atualizações e sua frequência, com opção de restaurar os padrões.
+// - Todos os textos do painel, avisos e diálogos foram reescritos em linguagem formal.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -59,6 +61,7 @@ const RG_SVG={
     alert:'<path d="M10.3 4.2L2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/><path d="M12 17h.01"/>',
     info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
     close:'<path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/>',
+    sliders:'<path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="9" cy="17" r="2"/>',
     trash:'<path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7"/><path d="M9 7V4.5h6V7"/>'
 };
 const rgSvg=(name,size=16)=>`<svg class="rg-svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${RG_SVG[name]||RG_SVG.info}</svg>`;
@@ -142,7 +145,7 @@ const checkUpstreamUpdates=(silent=true)=>{
         if(available){
             // Se a versão completa já foi publicada, a checagem de versão atualiza sozinha.
             if(status.version&&compareVersion(String(status.version),VERSION)>0) checkUpdates(true);
-            else if(!silent) showCascadeAlert(ptBr?"O projeto publicou código novo e a versão atualizada está sendo preparada.<br>O script se atualiza sozinho assim que ela estiver pronta.":"The project published new code and the updated version is being prepared.<br>The script will update itself as soon as it's ready.","info");
+            else if(!silent) showCascadeAlert(ptBr?"O projeto publicou um novo código e a versão atualizada está sendo preparada.<br>O script será atualizado automaticamente assim que ela estiver disponível.":"The project published new code and the updated version is being prepared.<br>The script will update itself as soon as it's ready.","info");
         }else if(!silent){
             showCascadeAlert(ptBr?"O código do projeto está em dia.":"The project code is up to date.","success");
         }
@@ -214,7 +217,7 @@ const rgApplyNow=stored=>{
         console.error("[RG Tools] a versão nova falhou ao iniciar; voltando para a atual.",e);
         gmDel(RG_SELF_KEY);gmDel(RG_JUST_KEY);
         rgInit();
-        showCascadeAlert(ptBr?"A versão nova não iniciou e foi descartada. Continuo na versão atual.":"The new version failed to start and was discarded. Staying on the current version.","error");
+        showCascadeAlert(ptBr?"A nova versão não pôde ser iniciada e foi descartada. A versão atual permanece em uso.":"The new version could not be started and has been discarded. The current version remains in use.","error");
         return false;
     }
 };
@@ -225,12 +228,12 @@ const rgSelfUpdate=(text,remoteVersion,silent)=>{
     try{
         const v=rgValidateScript(text,remoteVersion);
         if(!v.ok){
-            if(v.err!=="not-newer"&&!silent) showCascadeAlert(ptBr?"Encontrei uma versão nova, mas não consegui aplicá-la automaticamente agora.":"Found a new version but couldn't apply it automatically right now.","warn");
+            if(v.err!=="not-newer"&&!silent) showCascadeAlert(ptBr?"Foi encontrada uma nova versão, porém não foi possível aplicá-la automaticamente neste momento.":"A new version was found, but it could not be applied automatically at this time.","warn");
             return;
         }
         const stored={version:v.version,code:v.code,hash:hashUpstreamCode(v.code),at:Date.now()};
         gmSet(RG_SELF_KEY,stored);
-        if(!rgApplyNow(stored)&&rgPendingSelf) msgStatus(ptBr?"Atualização pronta; aplico quando terminar a tarefa atual.":"Update ready; applying when the current task ends.",5000);
+        if(!rgApplyNow(stored)&&rgPendingSelf) msgStatus(ptBr?"Atualização disponível. Ela será aplicada ao término da tarefa atual.":"Update available. It will be applied when the current task finishes.",5000);
     }finally{rgSelfLock=false;}
 };
 // Na inicialização: se houver versão baixada mais nova que esta, roda ela no lugar.
@@ -278,7 +281,7 @@ const css=`
 #rg-floating-panel.rg-rowmin{width:auto}
 #rg-floating-panel.rg-rowmin .rg-head{border-bottom:0;padding:8px}
 #rg-floating-panel.rg-rowmin .rg-titlewrap{display:none}
-#rg-floating-panel.rg-rowmin .rg-brand{display:none}
+#rg-floating-panel.rg-rowmin .rg-brand,#rg-floating-panel.rg-rowmin .rg-cfgbtn{display:none}
 #rg-floating-panel.rg-rowmin .rg-mini{margin-left:0}
 #rg-floating-panel .rg-statusbar{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:12px;background:var(--rg-card);border:1px solid var(--rg-line);font-size:12px}
 #rg-floating-panel .rg-led{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.16);flex:0 0 auto}
@@ -350,11 +353,20 @@ const css=`
 .rg-modal-actions button{min-height:38px;padding:0 16px;border-radius:11px;font:600 13px var(--rg-font);cursor:pointer;transition:background .15s ease,filter .15s ease,border-color .15s ease}
 .rg-modal-cancel{background:transparent;color:#c7c7d1;border:1px solid var(--rg-line2)}
 .rg-modal-cancel:hover{background:rgba(255,255,255,.06);color:#fff}
+.rg-cfg-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--rg-line)}
+.rg-cfg-row:first-of-type{border-top:0}
+.rg-cfg-row label{font-size:13px;color:#e4e4ea;line-height:1.35}
+.rg-cfg-row small{display:block;font-size:11px;color:var(--rg-muted)}
+.rg-cfg-row input[type=number]{width:84px;min-height:34px;padding:0 10px;border-radius:9px;border:1px solid var(--rg-line2);background:rgba(255,255,255,.04);color:#fff;font:500 13px var(--rg-font);text-align:right}
+.rg-cfg-row input[type=number]:focus{outline:2px solid #a78bfa;outline-offset:1px}
+.rg-cfg-row input[type=checkbox]{width:18px;height:18px;accent-color:#8b5cf6}
+.rg-cfg-title{font-size:15px;font-weight:650;color:#fff;margin-bottom:6px}
+.rg-cfg-reset{margin-right:auto;background:transparent;color:#c7c7d1;border:1px solid var(--rg-line2)}
 .rg-modal-confirm{border:0;color:#fff;background:linear-gradient(135deg,var(--rg-a1),var(--rg-a2));box-shadow:0 8px 20px rgba(139,92,246,.3)}
 .rg-modal-confirm:hover{filter:brightness(1.08)}
 .rg-modal.rg-t-warn .rg-modal-confirm{background:linear-gradient(135deg,#f59e0b,#ef4444);box-shadow:0 8px 20px rgba(239,68,68,.28)}
 article.results-container .result-item.reduzed{zoom:70%;}
-article[data-rg-adhide="1"]{display:none!important;}
+[data-rg-adhide="1"]{display:none!important;}
 @media (prefers-reduced-motion:reduce){#rg-floating-panel *,.scrollRGup,.rg-toast,.rg-modal,.rg-modal-overlay{transition:none!important;animation-duration:.01ms!important}#rg-floating-panel .rg-updicon.rg-spin,#rg-floating-panel .rg-led.rg-busy{animation:none}.rg-toast-bar{display:none}}
 `;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -510,6 +522,55 @@ function showNeonAlert(message,buttonText,callback){
     (document.body||document.documentElement).appendChild(overlay);
     overlay.querySelector(".rg-modal-confirm").focus();
 }
+function openSettings(){
+    if(document.querySelector(".rg-modal-overlay")) return;
+    ensureStyle();
+    const c=rgSettings();
+    const T=ptBr?{
+        t:"Configurações",fm:"Intervalo do follow contínuo",fmh:"Minutos entre cada ação (1 a 60)",fh:"Limite de follows por hora",fhh:"Entre 1 e 60",fd:"Limite de follows a cada 24 horas",fdh:"Entre 1 e 500",au:"Verificar atualizações automaticamente",auh:"Quando desativado, a verificação ocorre apenas pelo botão do painel",uh:"Frequência da verificação",uhh:"Horas entre verificações (1 a 24)",def:"Restaurar padrões",save:"Salvar",cancel:"Cancelar",ok:"As configurações foram salvas.",warn:"Valores acima de 20 follows por hora ou 100 por dia aumentam o risco de bloqueio da conta."
+    }:{
+        t:"Settings",fm:"Continuous follow interval",fmh:"Minutes between actions (1 to 60)",fh:"Follow limit per hour",fhh:"Between 1 and 60",fd:"Follow limit every 24 hours",fdh:"Between 1 and 500",au:"Check for updates automatically",auh:"When disabled, checks happen only through the panel button",uh:"Check frequency",uhh:"Hours between checks (1 to 24)",def:"Restore defaults",save:"Save",cancel:"Cancel",ok:"The settings have been saved.",warn:"Values above 20 follows per hour or 100 per day increase the risk of an account block."
+    };
+    const num=(id,v,l,h,[mi,ma])=>`<div class="rg-cfg-row"><label for="rg-cfg-${id}">${l}<small>${h}</small></label><input type="number" id="rg-cfg-${id}" min="${mi}" max="${ma}" step="1" value="${v}"></div>`;
+    const overlay=document.createElement("div");
+    overlay.className="rg-modal-overlay";
+    overlay.setAttribute("role","dialog");
+    overlay.setAttribute("aria-modal","true");
+    overlay.setAttribute("aria-label",T.t);
+    overlay.innerHTML=`<div class="rg-modal rg-t-info"><div class="rg-modal-ico">${rgSvg("sliders",20)}</div><div class="rg-cfg-title">${T.t}</div>
+        ${num("followMin",c.followMin,T.fm,T.fmh,RG_SET_LIM.followMin)}
+        ${num("followHour",c.followHour,T.fh,T.fhh,RG_SET_LIM.followHour)}
+        ${num("followDay",c.followDay,T.fd,T.fdh,RG_SET_LIM.followDay)}
+        <div class="rg-cfg-row"><label for="rg-cfg-autoUpd">${T.au}<small>${T.auh}</small></label><input type="checkbox" id="rg-cfg-autoUpd" ${c.autoUpd?"checked":""}></div>
+        ${num("updHours",c.updHours,T.uh,T.uhh,RG_SET_LIM.updHours)}
+        <div class="rg-modal-actions"><button type="button" class="rg-cfg-reset">${T.def}</button><button type="button" class="rg-modal-cancel">${T.cancel}</button><button type="button" class="rg-modal-confirm">${T.save}</button></div></div>`;
+    const q=id=>overlay.querySelector("#rg-cfg-"+id);
+    const syncUpd=()=>{q("updHours").disabled=!q("autoUpd").checked;};
+    q("autoUpd").addEventListener("change",syncUpd);syncUpd();
+    let fechado=false;
+    const onKey=e=>{if(e.key==="Escape"){e.preventDefault();fechar();}};
+    const fechar=()=>{if(fechado) return;fechado=true;document.removeEventListener("keydown",onKey,true);overlay.remove();};
+    overlay.querySelector(".rg-cfg-reset").addEventListener("click",()=>{
+        for(const k of Object.keys(RG_SET_LIM)) q(k).value=RG_SET_DEF[k];
+        q("autoUpd").checked=RG_SET_DEF.autoUpd;syncUpd();
+    });
+    overlay.querySelector(".rg-modal-cancel").addEventListener("click",fechar);
+    overlay.addEventListener("click",e=>{if(e.target===overlay) fechar();});
+    overlay.querySelector(".rg-modal-confirm").addEventListener("click",()=>{
+        const o={autoUpd:!!q("autoUpd").checked};
+        for(const k of Object.keys(RG_SET_LIM)){const n=Math.round(Number(q(k).value));const [mi,ma]=RG_SET_LIM[k];o[k]=Number.isFinite(n)?Math.min(ma,Math.max(mi,n)):RG_SET_DEF[k];}
+        if(o.followHour>o.followDay) o.followHour=o.followDay;
+        rgSaveSettings(o);
+        fechar();
+        if(Working){clearInterval(Working);Working=null;startFollowLoop();}
+        rgApplyUpdTimer?.();
+        showCascadeAlert(o.followHour>20||o.followDay>100?`${T.ok}<br>${T.warn}`:T.ok,o.followHour>20||o.followDay>100?"warn":"success");
+    });
+    document.addEventListener("keydown",onKey,true);
+    (document.body||document.documentElement).appendChild(overlay);
+    q("followMin").focus();
+}
+let rgApplyUpdTimer=null;
 const waitForElement=(selector,timeout=120000)=>new Promise(resolve=>{
     const start=Date.now();
     const tick=()=>{
@@ -541,16 +602,66 @@ const findLastOffsetParent=element=>{
     return element;
 };
 const inExplorePeople=()=>window.location.pathname.includes("/explore/people/");
+const RG_FOLLOW_KEY="__rg_follow_log__";
+const RG_SET_KEY="__rg_settings__";
+const RG_SET_DEF={followMin:2,followHour:20,followDay:100,autoUpd:true,updHours:1};
+const RG_SET_LIM={followMin:[1,60],followHour:[1,60],followDay:[1,500],updHours:[1,24]};
+const rgSettings=()=>{
+    let o={};
+    try{o=JSON.parse(localStorage.getItem(RG_SET_KEY)||"{}")||{};}catch{o={};}
+    const r={...RG_SET_DEF};
+    for(const k of Object.keys(RG_SET_LIM)){const n=Math.round(Number(o[k]));const [mi,ma]=RG_SET_LIM[k];if(Number.isFinite(n)) r[k]=Math.min(ma,Math.max(mi,n));}
+    if(typeof o.autoUpd==="boolean") r.autoUpd=o.autoUpd;
+    if(r.followHour>r.followDay) r.followHour=r.followDay;
+    return r;
+};
+const rgSaveSettings=o=>{try{localStorage.setItem(RG_SET_KEY,JSON.stringify(o));}catch{}};
+const rgFollowBlockRe=/tente novamente mais tarde|try again later|limitamos|we limit|restringimos|we restrict|a[çc][ãa]o (foi )?bloqueada|action blocked|atividade incomum|unusual activity|suspicious|suspeit/i;
+const rgFollowLog=()=>{
+    let arr=[];
+    try{arr=JSON.parse(localStorage.getItem(RG_FOLLOW_KEY)||"[]");}catch{arr=[];}
+    if(!Array.isArray(arr)) arr=[];
+    const lim=Date.now()-86400000;
+    return arr.filter(t=>typeof t==="number"&&t>lim&&t<=Date.now()+60000);
+};
+const rgFollowSave=arr=>{try{localStorage.setItem(RG_FOLLOW_KEY,JSON.stringify(arr.slice(-500)));}catch{}};
+const rgFollowWait=()=>{
+    const arr=rgFollowLog(),now=Date.now(),cfg=rgSettings();
+    const hour=arr.filter(t=>t>now-3600000);
+    if(arr.length>=cfg.followDay) return {kind:"day",until:arr[arr.length-cfg.followDay]+86400000};
+    if(hour.length>=cfg.followHour) return {kind:"hour",until:hour[hour.length-cfg.followHour]+3600000};
+    return null;
+};
+let rgFollowNoticeAt=0;
 const startFollowLoop=()=>{
     if(!inExplorePeople()) return;
     if(localStorage.getItem(LS.seguir)!=="sim") return;
     const tick=()=>{
-        if(!inExplorePeople()) return;
-        const dialogoComOk = [...document.querySelectorAll('div[role="dialog"]')]
-        .find(dialog => [...dialog.querySelectorAll('button')].some(btn => btn.textContent.includes('OK')));
-        // GUARD: dialogoComOk pode ser undefined quando não há diálogo com OK visível
-        const botoes = dialogoComOk ? [...dialogoComOk.querySelectorAll('button')] : [];
-        const okButton = dialogoComOk ? (botoes.find(btn => btn.textContent.includes('OK')) || botoes[1]) : null;
+        if(!rgAlive()||!inExplorePeople()) return;
+        if(localStorage.getItem(LS.seguir)!=="sim") return;
+        const dialogs=[...document.querySelectorAll('div[role="dialog"]')];
+        const bloqueio=dialogs.find(d=>rgFollowBlockRe.test(d.textContent||""));
+        if(bloqueio){
+            stopFollowLoop(true);
+            showNeonAlert(ptBr
+                ?"O Instagram exibiu um aviso de limite ou bloqueio de ações. O follow contínuo foi interrompido.<br>Recomenda-se aguardar no mínimo 24 a 48 horas antes de utilizá-lo novamente."
+                :"Instagram displayed an action limit or block warning. Continuous follow has been stopped.<br>It is recommended to wait at least 24 to 48 hours before using it again.",{variant:"warn"});
+            return;
+        }
+        const espera=rgFollowWait();
+        if(espera){
+            if(Date.now()-rgFollowNoticeAt>600000){
+                rgFollowNoticeAt=Date.now();
+                const quando=new Date(espera.until).toLocaleTimeString(ptBr?"pt-BR":"en-US",{hour:"2-digit",minute:"2-digit"});
+                showCascadeAlert(ptBr
+                    ?(espera.kind==="day"?`Limite diário de ${rgSettings().followDay} follows atingido. O follow contínuo será retomado às ${quando}.`:`Limite de ${rgSettings().followHour} follows por hora atingido. O follow contínuo será retomado às ${quando}.`)
+                    :(espera.kind==="day"?`Daily limit of ${rgSettings().followDay} follows reached. Continuous follow will resume at ${quando}.`:`Limit of ${rgSettings().followHour} follows per hour reached. Continuous follow will resume at ${quando}.`),"warn");
+            }
+            return;
+        }
+        const dialogoComOk=dialogs.find(dialog=>[...dialog.querySelectorAll('button')].some(btn=>btn.textContent.includes('OK')));
+        const botoes=dialogoComOk?[...dialogoComOk.querySelectorAll('button')]:[];
+        const okButton=dialogoComOk?(botoes.find(btn=>btn.textContent.includes('OK'))||botoes[1]):null;
         const img=document.querySelector('main img[src*="fna.fbcdn.net/v/"], main img[src*=".cdninstagram.com/v/"]');
         if(!img) return;
         const parentDiv=img.closest("div");
@@ -562,7 +673,7 @@ const startFollowLoop=()=>{
         const buttonDiv=parentDiv?.parentElement?.parentElement?.parentElement?.parentElement?.parentElement?.parentElement?.querySelector("button div[dir='auto']");
         if(!buttonDiv) return window.location.reload();
         if(initialButtonText===undefined) initialButtonText=buttonDiv.textContent;
-        if (dialogoComOk){findLastOffsetParent(img)?.remove();okButton?.click();}
+        if(dialogoComOk){findLastOffsetParent(img)?.remove();okButton?.click();}
         if(buttonDiv.textContent!==initialButtonText){
             const rm=findLastOffsetParent(img);
             if(rm) rm.remove();
@@ -570,12 +681,14 @@ const startFollowLoop=()=>{
             return;
         }
         buttonDiv.click();
-        showCascadeAlert(ptBr?`Seguiu ou solicitou: ${rgEsc(nome)}<br>${rgEsc(urlpessoa||"")}`:`Followed or requested: ${rgEsc(nome)}<br>${rgEsc(urlpessoa||"")}`,"success");
+        const log=rgFollowLog();log.push(Date.now());rgFollowSave(log);
+        const hoje=log.length;
+        showCascadeAlert(ptBr?`Solicitação de follow enviada: ${rgEsc(nome)}<br>${rgEsc(urlpessoa||"")}<br>Últimas 24 horas: ${hoje} de ${rgSettings().followDay}`:`Follow request sent: ${rgEsc(nome)}<br>${rgEsc(urlpessoa||"")}<br>Last 24 hours: ${hoje} of ${rgSettings().followDay}`,"success");
     };
     if(!Working){
         showCascadeAlert(ptBr
-            ?"Função de follow habilitada... iniciando comandos<br>Intervalo entre ações: <b>1 minuto</b>. Aguarde!"
-            :"Follow function enabled... starting commands<br>Interval between actions: <b>1 minute</b>. Please wait!","info");
+            ?`O follow contínuo foi ativado.<br>Intervalo entre ações: <b>${rgSettings().followMin} min</b>. Limites: <b>${rgSettings().followHour} por hora</b> e <b>${rgSettings().followDay} a cada 24 horas</b>.`
+            :`Continuous follow has been enabled.<br>Interval between actions: <b>${rgSettings().followMin} min</b>. Limits: <b>${rgSettings().followHour} per hour</b> and <b>${rgSettings().followDay} every 24 hours</b>.`,"info");
     }
     if(!observer){
         let semImg=0;
@@ -587,27 +700,28 @@ const startFollowLoop=()=>{
                 return;
             }
             if(!inExplorePeople()){semImg=0;return;}
+            if(rgFollowWait()){semImg=0;return;}
             const img=document.querySelector('main img[src*="fna.fbcdn.net/v/"], main img[src*=".cdninstagram.com/v/"]');
             if(img){semImg=0;return;}
             if(++semImg>=15) window.location.reload();
         },1000);
     }
-    if(!Working) Working=setInterval(tick,60000);
+    if(!Working) Working=setInterval(tick,(rgSettings().followMin*60000));
 };
-const stopFollowLoop=()=>{
+const stopFollowLoop=(quiet)=>{
     localStorage.setItem(LS.seguir,"nao");
     if(Working) clearInterval(Working);
     if(observer) clearInterval(observer);
     Working=null;
     observer=null;
     initialButtonText=undefined;
-    showCascadeAlert(ptBr?"Função de follow desativada... parando comandos":"Follow function disabled... stopping the commands");
+    if(quiet!==true) showCascadeAlert(ptBr?"O follow contínuo foi desativado.":"Continuous follow has been disabled.");
     panelApi?.sync?.();
 };
 const startMarkAll=()=>{
     if(macro) return;
-    if(!document.querySelector(".result-item")) return msgStatus(ptBr?"Não há resultados.":"There are no results.");
-    showCascadeAlert(ptBr?"A função marcar todos está rodando":"The mark all function is running");
+    if(!document.querySelector(".result-item")) return msgStatus(ptBr?"Não há resultados disponíveis.":"No results are available.");
+    showCascadeAlert(ptBr?"A função Marcar todos está em execução.":"The Mark all function is running.");
     macro=setInterval(()=>{
         const naochecado=document.querySelector(".result-item input:not(:checked)");
         const barra = document.querySelector('div[class*="pagination-controls"] span,div[class*="sidebar-pagination"] span');
@@ -626,7 +740,7 @@ const startMarkAll=()=>{
         }else if(current!==total&&proxima){
             proxima.click();
         }else{
-            showCascadeAlert(ptBr?"Todos foram marcados e não há mais páginas.":"All users have been marked and there are no more pages.","success");
+            showCascadeAlert(ptBr?"Todos os itens foram marcados e não há mais páginas.":"All users have been marked and there are no more pages.","success");
             clearInterval(macro);
             macro=null;
             panelApi?.sync?.();
@@ -634,8 +748,8 @@ const startMarkAll=()=>{
     },150);
 };
 const stopMarkAll=()=>{
-    if(!macro) return msgStatus(ptBr?"O macro não está rodando.":"The macro is not running");
-    showCascadeAlert(ptBr?"A função marcar todos foi parada pelo usuário":"The mark all function was stopped by the user");
+    if(!macro) return msgStatus(ptBr?"A marcação não está em execução.":"The macro is not running");
+    showCascadeAlert(ptBr?"A função Marcar todos foi interrompida pelo usuário.":"The mark all function was stopped by the user");
     clearInterval(macro);
     macro=null;
     panelApi?.sync?.();
@@ -700,9 +814,9 @@ const checkUpdates=(silent=false)=>{
             return;
         }
         if(silent) return;
-        if(err) return showCascadeAlert(ptBr?"Erro ao verificar atualização.":"Error while checking updates.","error");
-        if(!remote) return showCascadeAlert(ptBr?"Não consegui ler a versão publicada.":"Couldn't read the published version.","error");
-        showCascadeAlert(ptBr?`Você já está na última versão.<br>Versão: ${VERSION}`:`You're already on the latest version.<br>Version: ${VERSION}`,"success");
+        if(err) return showCascadeAlert(ptBr?"Ocorreu um erro ao verificar atualizações.":"Error while checking updates.","error");
+        if(!remote) return showCascadeAlert(ptBr?"Não foi possível ler a versão publicada.":"Couldn't read the published version.","error");
+        showCascadeAlert(ptBr?`O script já está na versão mais recente.<br>Versão: ${VERSION}`:`You're already on the latest version.<br>Version: ${VERSION}`,"success");
     };
     if(typeof GM_xmlhttpRequest==="function"){
         GM_xmlhttpRequest({
@@ -728,55 +842,78 @@ const checkUpdates=(silent=false)=>{
     }).catch(()=>done(false,"","net"));
 };
 const LS_ANTI_ADS="__rg_antiads__";
-let rgAdsObs=null,rgAdsSched=false,rgAdsQ=[],rgAdsQI=0,rgAdsQSet=new Set(),rgAdsSeen=new WeakSet();
-const rgAdsNorm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
-const rgAdsRe=/^(SPONSORED|PROMOTED|ADVERTISEMENT|ADS?|PATROCINAD[OA]|PUBLICIDADE|ANUNCIOS?|PARCERIA PAGA|PAID PARTNERSHIP|CONTEUDO PATROCINADO)$/;
-const rgScanAdArticle=(a,on)=>{
-    if(!a||rgAdsSeen.has(a)) return;
-    rgAdsSeen.add(a);
-    let isAd=false;
-    const spans=a.querySelectorAll("span");
-    const lim=Math.min(spans.length,90);
-    for(let i=0;i<lim;i++){
-        const t=spans[i].textContent;
-        if(!t) continue;
-        const n=rgAdsNorm(t.trim());
-        if(!n||n.length>40) continue;
-        if(rgAdsRe.test(n)){isAd=true;break;}
-    }
-    if(isAd){
-        if(on) a.setAttribute("data-rg-adhide","1");
-        else a.removeAttribute("data-rg-adhide");
-        return;
-    }
-    if(a.hasAttribute("data-rg-adhide")) a.removeAttribute("data-rg-adhide");
+let rgAdsObs=null,rgAdsSched=false,rgAdsQ=new Set(),rgAdsTries=new WeakMap();
+const RG_ADS_MAX_TRIES=60;
+const rgAdsNorm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/\s+/g," ").trim();
+const rgAdsRe=/^(SPONSORED|PROMOTED|ADVERTISEMENT|AD|ADS|PATROCINAD[OA]S?|PUBLICIDADE|ANUNCIOS?|PARCERIA PAGA|PAID PARTNERSHIP|CONTEUDO PATROCINADO|PUBLICACAO PATROCINADA)$/;
+const rgAdsAnyRe=/(SPONSORED|PATROCINAD|PUBLICIDADE|PAID PARTNERSHIP|PARCERIA PAGA)/;
+const rgIsAdLabel=t=>{
+    const n=rgAdsNorm(t);
+    if(!n||n.length>60||!rgAdsAnyRe.test(n)&&!/^(AD|ADS|PROMOTED|ADVERTISEMENT|ANUNCIOS?)$/.test(n)) return false;
+    if(rgAdsRe.test(n)) return true;
+    return n.split(/\s*[•·|∙]\s*/).some(p=>rgAdsRe.test(p.trim()));
 };
-const rgQueueAdArticle=a=>{
-    if(!a||rgAdsSeen.has(a)||rgAdsQSet.has(a)) return;
-    rgAdsQSet.add(a);
-    rgAdsQ.push(a);
+const rgFeedItemOf=el=>{
+    if(!el||el.nodeType!==1) el=el&&el.parentElement;
+    if(!el||!el.closest) return null;
+    if(el.closest("#rg-floating-panel,#rg-toasts,.rg-modal-overlay")) return null;
+    const art=el.closest("article");
+    if(art) return art;
+    const main=el.closest("main");
+    if(!main) return null;
+    let cur=el,prev=null;
+    while(cur&&cur!==main){
+        const par=cur.parentElement;
+        if(par&&par.children.length>=3&&cur.offsetHeight>250&&par.offsetHeight>cur.offsetHeight*2) return cur;
+        prev=cur;cur=par;
+    }
+    return null;
+};
+const rgScanAdItem=item=>{
+    if(!item||!item.isConnected) return;
+    if(item.getAttribute("data-rg-adhide")==="1") return;
+    const tries=(rgAdsTries.get(item)||0)+1;
+    rgAdsTries.set(item,tries);
+    if(tries>RG_ADS_MAX_TRIES) return;
+    let isAd=false,count=0;
+    const w=document.createTreeWalker(item,NodeFilter.SHOW_TEXT);
+    let node;
+    while((node=w.nextNode())&&count<400){
+        count++;
+        const v=node.nodeValue;
+        if(!v||v.length>60) continue;
+        if(rgIsAdLabel(v)){isAd=true;break;}
+        const par=node.parentElement;
+        if(par&&par.childElementCount===0&&par.textContent!==v&&rgIsAdLabel(par.textContent)){isAd=true;break;}
+    }
+    if(!isAd){
+        const lab=item.querySelectorAll("[aria-label]");
+        for(let i=0;i<lab.length&&i<60;i++){if(rgIsAdLabel(lab[i].getAttribute("aria-label"))){isAd=true;break;}}
+    }
+    if(isAd) item.setAttribute("data-rg-adhide","1");
+};
+const rgQueueAdItem=item=>{
+    if(!item||item.getAttribute("data-rg-adhide")==="1") return;
+    rgAdsQ.add(item);
     if(rgAdsSched) return;
     rgAdsSched=true;
     requestAnimationFrame(rgRunAdsScan);
 };
 const rgRunAdsScan=()=>{
     rgAdsSched=false;
-    const on=localStorage.getItem(LS_ANTI_ADS)==="true";
-    if(!on){rgAdsQ=[];rgAdsQI=0;rgAdsQSet.clear();return;}
-    const t0=(performance&&performance.now)?performance.now():Date.now();
-    for(;rgAdsQI<rgAdsQ.length;rgAdsQI++){
-        const a=rgAdsQ[rgAdsQI];
-        rgAdsQSet.delete(a);
-        rgScanAdArticle(a,true);
-        const t1=(performance&&performance.now)?performance.now():Date.now();
-        if(t1-t0>10) break;
+    if(localStorage.getItem(LS_ANTI_ADS)!=="true"){rgAdsQ.clear();return;}
+    const now=()=>(performance&&performance.now)?performance.now():Date.now();
+    const t0=now();
+    for(const item of rgAdsQ){
+        rgAdsQ.delete(item);
+        rgScanAdItem(item);
+        if(now()-t0>10) break;
     }
-    if(rgAdsQI>=rgAdsQ.length){rgAdsQ=[];rgAdsQI=0;rgAdsQSet.clear();return;}
-    rgAdsSched=true;
-    requestAnimationFrame(rgRunAdsScan);
+    if(rgAdsQ.size){rgAdsSched=true;requestAnimationFrame(rgRunAdsScan);}
 };
 const rgScanAllAds=()=>{
-    document.querySelectorAll("article").forEach(rgQueueAdArticle);
+    document.querySelectorAll("article").forEach(rgQueueAdItem);
+    document.querySelectorAll("main a[href*='/p/'],main video").forEach(el=>{const it=rgFeedItemOf(el);if(it) rgQueueAdItem(it);});
 };
 function ensureAntiAds(){
     const on=localStorage.getItem(LS_ANTI_ADS)==="true";
@@ -786,30 +923,36 @@ function ensureAntiAds(){
     }
     if(!on){
         if(rgAdsObs){rgAdsObs.disconnect();rgAdsObs=null;}
-        document.querySelectorAll('article[data-rg-adhide="1"]').forEach(a=>a.removeAttribute("data-rg-adhide"));
-        rgAdsSeen=new WeakSet();
-        rgAdsQ=[];rgAdsQI=0;rgAdsQSet.clear();
+        document.querySelectorAll('[data-rg-adhide="1"]').forEach(a=>a.removeAttribute("data-rg-adhide"));
+        rgAdsTries=new WeakMap();
+        rgAdsQ.clear();
         return;
     }
     if(!rgAdsObs){
         rgAdsObs=new MutationObserver(muts=>{
             for(const m of muts){
+                const t=m.target;
+                if(m.type==="characterData"){const it=rgFeedItemOf(t);if(it) rgQueueAdItem(it);continue;}
+                const it=rgFeedItemOf(t);
+                if(it){rgQueueAdItem(it);continue;}
                 for(const n of m.addedNodes){
                     if(!n||n.nodeType!==1) continue;
-                    const el=n;
-                    if(el.matches&&el.matches("article")) rgQueueAdArticle(el);
-                    if(el.querySelectorAll) el.querySelectorAll("article").forEach(rgQueueAdArticle);
+                    if(n.matches&&n.matches("article")) rgQueueAdItem(n);
+                    if(n.querySelectorAll){
+                        n.querySelectorAll("article").forEach(rgQueueAdItem);
+                        n.querySelectorAll("a[href*='/p/'],video").forEach(el=>{const x=rgFeedItemOf(el);if(x) rgQueueAdItem(x);});
+                    }
                 }
             }
         });
-        rgAdsObs.observe(document.documentElement,{childList:true,subtree:true});
+        rgAdsObs.observe(document.documentElement,{childList:true,subtree:true,characterData:true});
     }
     rgScanAllAds();
 }
 const toggleAntiAds=()=>{
     const on=localStorage.getItem(LS_ANTI_ADS)==="true";
     localStorage.setItem(LS_ANTI_ADS,on?"false":"true");
-    rgAdsSeen=new WeakSet();
+    rgAdsTries=new WeakMap();
     ensureAntiAds();
     showCascadeAlert(ptBr?("Anti-ads: "+(!on?"Ligado":"Desligado")):("Anti-ads: "+(!on?"On":"Off")));
     panelApi?.sync?.();
@@ -848,7 +991,7 @@ const buildPanel=()=>{
     p.id="rg-floating-panel";
     const head=document.createElement("div");
     head.className="rg-head";
-    head.innerHTML=`<div class="rg-brand">${rgSvg("logo",17)}</div><div class="rg-titlewrap"><div class="rg-title">RG Tools</div><div class="rg-sub">Instagram</div></div><div class="rg-mini"><button type="button" class="rg-iconbtn" data-act="upd" title="${ptBr?"Verificar atualização":"Check updates"}" aria-label="${ptBr?"Verificar atualização":"Check updates"}"><span class="rg-updicon">${rgSvg("refresh")}</span></button><button type="button" class="rg-iconbtn" data-act="min" data-rg-icon="minus" title="${ptBr?"Minimizar":"Minimize"}" aria-label="${ptBr?"Minimizar":"Minimize"}">${rgSvg("minus")}</button></div>`;
+    head.innerHTML=`<div class="rg-brand">${rgSvg("logo",17)}</div><div class="rg-titlewrap"><div class="rg-title">RG Tools</div><div class="rg-sub">Instagram</div></div><div class="rg-mini"><button type="button" class="rg-iconbtn" data-act="upd" title="${ptBr?"Verificar atualizações":"Check updates"}" aria-label="${ptBr?"Verificar atualizações":"Check updates"}"><span class="rg-updicon">${rgSvg("refresh")}</span></button><button type="button" class="rg-iconbtn rg-cfgbtn" data-act="cfg" title="${ptBr?"Configurações":"Settings"}" aria-label="${ptBr?"Configurações":"Settings"}">${rgSvg("sliders")}</button><button type="button" class="rg-iconbtn" data-act="min" data-rg-icon="minus" title="${ptBr?"Minimizar":"Minimize"}" aria-label="${ptBr?"Minimizar":"Minimize"}">${rgSvg("minus")}</button></div>`;
     const body=document.createElement("div");
     body.className="rg-body";
     const on=localStorage.getItem(LS.scrollUp)!=="false";
@@ -865,13 +1008,13 @@ const buildPanel=()=>{
         <div class="rg-setting">
             <div class="rg-setting-ico">${rgSvg("userPlus")}</div>
             <div class="rg-setting-txt"><b>${ptBr?"Follow contínuo":"Continuous follow"}</b><span class="rg-followstate">${ptBr?"Desligado":"Off"}</span></div>
-            <div class="rg-toggle" data-act="followtoggle" role="switch" tabindex="0" aria-checked="false" title="${ptBr?"Alternar follow":"Toggle follow"}"></div>
+            <div class="rg-toggle" data-act="followtoggle" role="switch" tabindex="0" aria-checked="false" title="${ptBr?"Ativar ou desativar o follow contínuo":"Enable or disable continuous follow"}"></div>
         </div>
         <div class="rg-setting">
             <div class="rg-setting-ico">${rgSvg("download")}</div>
-            <div class="rg-setting-txt"><b>${ptBr?"Atualização":"Update"}</b><span class="rg-updstate">${ptBr?"Nunca verificado":"Never checked"}</span></div>
+            <div class="rg-setting-txt"><b>${ptBr?"Atualização":"Update"}</b><span class="rg-updstate">${ptBr?"Ainda não verificado":"Never checked"}</span></div>
         </div>
-        <div class="rg-small">${ptBr?"Arraste pelo topo. O follow contínuo só roda em":"Drag by the top. Continuous follow only runs on"} <code>/explore/people/</code>.</div>
+        <div class="rg-small">${ptBr?"Arraste o painel pelo topo. O follow contínuo funciona somente em":"Drag the panel by its header. Continuous follow works only on"} <code>/explore/people/</code>.</div>
     `;
     p.appendChild(head);
     p.appendChild(body);
@@ -914,7 +1057,7 @@ const buildPanel=()=>{
             minBtn.setAttribute("aria-label",tt);
         }
         if(Date.now()<rgStatusLock){statusEl.textContent=rgStatusMsg;}else{
-            const auto=on?(ptBr?"Follow rodando":"Follow running"):(macro?(ptBr?"Macro rodando":"Macro running"):(ptBr?"Pronto":"Ready"));
+            const auto=on?(ptBr?"Follow contínuo em execução":"Continuous follow running"):(macro?(ptBr?"Marcação em execução":"Marking in progress"):(ptBr?"Pronto":"Ready"));
             rgStatusMsg=auto;
             rgStatusLock=0;
             statusEl.textContent=auto;
@@ -924,23 +1067,23 @@ const buildPanel=()=>{
         const markBtn=p.querySelector('[data-act="mark"]');
         if(markBtn){
             const running=!!macro;
-            rgSetBtn(markBtn,running?(ptBr?"Parar macro":"Stop mark"):(ptBr?"Marcar todos":"Mark all"),running?"stop":"checkSquare");
+            rgSetBtn(markBtn,running?(ptBr?"Interromper marcação":"Stop mark"):(ptBr?"Marcar todos":"Mark all"),running?"stop":"checkSquare");
             markBtn.classList.toggle("rg-danger",running);
         }
         const u=getUpdLast();
-        if(!u?.at) updStateEl.textContent=ptBr?"Nunca verificado":"Never checked";
+        if(!u?.at) updStateEl.textContent=ptBr?"Ainda não verificado":"Never checked";
         else{
-            if(u.err) updStateEl.textContent=ptBr?`Erro (${fmtDT(u.at)})`:`Error (${fmtDT(u.at)})`;
+            if(u.err) updStateEl.textContent=ptBr?`Falha na verificação (${fmtDT(u.at)})`:`Error (${fmtDT(u.at)})`;
             else if(u.remote){
                 const cmp=compareVersion(u.remote,VERSION);
                 if(cmp>0){
                     updStateEl.textContent=rgPendingSelf
-                        ?(ptBr?`Versão ${u.remote} pronta; aplica ao terminar a tarefa`:`Version ${u.remote} ready; applies when the task ends`)
-                        :(ptBr?`Atualizando para ${u.remote}...`:`Updating to ${u.remote}...`);
+                        ?(ptBr?`Versão ${u.remote} disponível; será aplicada ao término da tarefa`:`Version ${u.remote} ready; applies when the task ends`)
+                        :(ptBr?`Atualizando para a versão ${u.remote}...`:`Updating to ${u.remote}...`);
                 }else{
                     updStateEl.textContent=ptBr?`Em dia · v${VERSION} (${fmtDT(u.at)})`:`Up to date · v${VERSION} (${fmtDT(u.at)})`;
                 }
-            }else updStateEl.textContent=ptBr?`Sem versão (${fmtDT(u.at)})`:`No version (${fmtDT(u.at)})`;
+            }else updStateEl.textContent=ptBr?`Versão indisponível (${fmtDT(u.at)})`:`No version (${fmtDT(u.at)})`;
         }
         setUpdSpin(Date.now()<rgUpdLock);
     };
@@ -990,31 +1133,32 @@ const buildPanel=()=>{
         const act=b.getAttribute("data-act");
         if(!act) return;
         if(act==="min") return setMin(!p.classList.contains("rg-min"));
+        if(act==="cfg") return openSettings();
         if(act==="upd") return (checkUpdates(false),checkUpstreamUpdates(false),sync());
         if(act==="zoom") return toggleZoomOut();if(act==="scrollup") return toggleScrollUp();if(act==="antiads") return (toggleAntiAds(),sync());
         if(act==="mark") return ((macro?stopMarkAll():startMarkAll()),sync());
         if(act==="detect"){
-            if(b.disabled) return msgStatus(ptBr?"Detect Unfollowers desativado.":"Detect Unfollowers disabled.");
+            if(b.disabled) return msgStatus(ptBr?"A detecção de unfollowers está desativada.":"Unfollower detection is disabled.");
             if(typeof GETFL==="function"&&!getActiveUpstreamCode()){
-                msgStatus(ptBr?"Código do projeto ainda não instalado.":"Project code not installed yet.",6000);
+                msgStatus(ptBr?"O código do projeto ainda não foi instalado.":"Project code not installed yet.",6000);
                 checkUpstreamUpdates(false);
                 return;
             }
             watchRunScan();
-            if(typeof GETFL!=="function") return msgStatus(ptBr?"GETFL() não encontrado.":"GETFL() not found.");
+            if(typeof GETFL!=="function") return msgStatus(ptBr?"A função GETFL() não foi encontrada.":"GETFL() not found.");
             try{rgRunBundle()}catch(e){console.error(e)}
             if(document.querySelector(".run-scan")){
                 rgScanRunning=true;
                 setDetectDisabled(true);
-                msgStatus(ptBr?"Scan em andamento...":"Scan running...");
+                msgStatus(ptBr?"A verificação está em andamento.":"The scan is in progress.");
                 ensureApp();
             }
             return;
         }
         if(act==="followtoggle"){
             if(localStorage.getItem(LS.seguir)==="sim"){stopFollowLoop();sync();return;}
-            if(document.querySelector(".app-header-content .logo")) return msgStatus(ptBr?"Volte para o Instagram primeiro!":"Go back to instagram first!");
-            showNeonAlert(ptBr?"Tem certeza que deseja continuar? O uso prolongado pode resultar em banimento temporário ou permanente!":"Are you sure you want to continue? Prolonged use of this command may result in a temporary or even permanent ban!",{variant:"warn",confirm:ptBr?"SIM":"YES",cancel:ptBr?"NÃO":"NO"},c=>{
+            if(document.querySelector(".app-header-content .logo")) return msgStatus(ptBr?"Retorne ao Instagram antes de continuar.":"Please return to Instagram before continuing.");
+            showNeonAlert(ptBr?"Deseja realmente continuar? Seguir contas de forma automática viola os Termos de Uso do Instagram e pode resultar em bloqueio temporário de ações ou na suspensão da conta. O script respeita os limites por hora e por dia e é interrompido ao primeiro aviso do Instagram.":"Do you really want to continue? Following accounts automatically violates Instagram's Terms of Use and may result in a temporary action block or account suspension. The script respects hourly and daily limits and stops at Instagram's first warning.",{variant:"warn",confirm:ptBr?"Sim, continuar":"Yes, continue",cancel:ptBr?"Cancelar":"Cancel"},c=>{
                 if(!c) return;
                 localStorage.setItem(LS.seguir,"sim");
                 if(window.location.href!=="https://www.instagram.com/explore/people/") window.location.href="https://www.instagram.com/explore/people/";
@@ -1096,7 +1240,7 @@ const rgRestorePanel=()=>{
     document.getElementById("rg-floating-panel")?.remove();
     panelApi=null;
     ensureApp();
-    setTimeout(()=>{if(rgAlive()) msgStatus(ptBr?"Painel restaurado":"Panel restored",3000)},250);
+    setTimeout(()=>{if(rgAlive()) msgStatus(ptBr?"O painel foi restaurado.":"The panel has been restored.",3000)},250);
 };
 function rgInit(){
     globalThis.__rgActiveInstance=RG_INSTANCE;
@@ -1117,10 +1261,11 @@ function rgInit(){
         },400);
     });
     rgMainObs.observe(document,{childList:true,subtree:true});
-    // Verifica atualizações de hora em hora (a primeira, 5s depois de abrir).
-    const UPD_INTERVAL=60*60*1000;
+    // Verifica atualizações na frequência configurada (padrão: de hora em hora; a primeira, 5s depois de abrir).
+    const updMs=()=>rgSettings().updHours*3600000;
     const checkSilentIfDue=()=>{
-        if(!rgAlive()) return;
+        if(!rgAlive()||!rgSettings().autoUpd) return;
+        const UPD_INTERVAL=updMs();
         const now=Date.now();
         const last=getUpdLast();
         if(now-(last?.at||0)>=UPD_INTERVAL||(last?.remote&&compareVersion(last.remote,VERSION)>0)) checkUpdates(true);
@@ -1128,11 +1273,12 @@ function rgInit(){
         if(now-(upstream?.at||0)>=UPD_INTERVAL) checkUpstreamUpdates(true);
     };
     setTimeout(checkSilentIfDue,5000);
-    rgCheckInterval=setInterval(checkSilentIfDue,UPD_INTERVAL);
+    rgApplyUpdTimer=()=>{if(rgCheckInterval) clearInterval(rgCheckInterval);rgCheckInterval=setInterval(checkSilentIfDue,Math.min(updMs(),3600000));};
+    rgApplyUpdTimer();
     const just=gmGet(RG_JUST_KEY,null);
     if(just&&just.to===VERSION){
         gmDel(RG_JUST_KEY);
-        setTimeout(()=>{if(rgAlive()) showCascadeAlert(ptBr?`Script atualizado sozinho para a versão <b>${rgEsc(VERSION)}</b>.<br>As mudanças já estão valendo.`:`Script updated itself to version <b>${rgEsc(VERSION)}</b>.<br>The changes are already live.`,"success")},300);
+        setTimeout(()=>{if(rgAlive()) showCascadeAlert(ptBr?`O script foi atualizado automaticamente para a versão <b>${rgEsc(VERSION)}</b>.<br>As alterações já estão em vigor.`:`The script was automatically updated to version <b>${rgEsc(VERSION)}</b>.<br>The changes are now in effect.`,"success")},300);
     }
     if(localStorage.getItem(LS.seguir)==="sim"&&inExplorePeople()){
         waitForElement('main img[src*="fna.fbcdn.net/v/"], main img[src*=".cdninstagram.com/v/"]',120000).then(img=>{
