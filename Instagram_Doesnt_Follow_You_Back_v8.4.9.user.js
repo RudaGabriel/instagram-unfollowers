@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.4.8
+// @version      8.4.9
 // @description  Shows who doesn't follow you back on Instagram (InstagramUnfollowers)
 // @author       Ruda Gabriel
 // @license      MIT
@@ -24,8 +24,8 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.4.8:
-// - Novo ícone do painel: câmera com chave de ferramenta, no mesmo traço dos outros SVGs.
+// Changelog v8.4.9:
+// - Painel minimizado mostra só os botões de verificar atualização e de restaurar; o ícone do painel fica oculto.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -293,7 +293,8 @@ const css=`
 #rg-floating-panel.rg-rowmin{width:auto}
 #rg-floating-panel.rg-rowmin .rg-head{border-bottom:0;padding:8px}
 #rg-floating-panel.rg-rowmin .rg-titlewrap{display:none}
-#rg-floating-panel.rg-rowmin [data-act="upd"]{display:none}
+#rg-floating-panel.rg-rowmin .rg-brand{display:none}
+#rg-floating-panel.rg-rowmin .rg-mini{margin-left:0}
 #rg-floating-panel .rg-statusbar{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:12px;background:var(--rg-card);border:1px solid var(--rg-line);font-size:12px}
 #rg-floating-panel .rg-led{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.16);flex:0 0 auto}
 #rg-floating-panel .rg-led.rg-busy{background:#fbbf24;box-shadow:0 0 0 3px rgba(251,191,36,.18);animation:rgpulse 1.4s ease-in-out infinite}
