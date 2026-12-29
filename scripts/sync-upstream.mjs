@@ -3,7 +3,8 @@ import fs from "node:fs";
 const GIST_ID = "50499db214cfdf871696c0b410c73e2c";
 const GIST_FILE = "instagram-dfyb.user.js";
 const GIST_RAW = `https://gist.githubusercontent.com/RudaGabriel/${GIST_ID}/raw/${GIST_FILE}`;
-const UPSTREAM_PAGE = "https://davidarroyo1234.github.io/InstagramUnfollowers/";
+// Projeto InstagramUnfollowers, referenciado pelo ID numérico do repositório no GitHub.
+const UPSTREAM_REPO_ID = 291759250;
 const STATUS_FILE = "status/latest.json";
 const TOKEN = process.env.GIST_TOKEN;
 
@@ -29,6 +30,19 @@ const getText = async url => {
     const response = await fetch(url, { headers: { "Cache-Control": "no-cache" } });
     if (!response.ok) throw new Error(`HTTP ${response.status} ao acessar ${url}`);
     return response.text();
+};
+
+const resolveUpstreamPage = async () => {
+    const response = await fetch(`https://api.github.com/repositories/${UPSTREAM_REPO_ID}`, {
+        headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${TOKEN}`, "X-GitHub-Api-Version": "2022-11-28" }
+    });
+    if (!response.ok) throw new Error(`Não consegui localizar o repositório do projeto (HTTP ${response.status}).`);
+    const data = await response.json();
+    const owner = String(data?.owner?.login || "");
+    const name = String(data?.name || "");
+    if (!/^[A-Za-z0-9-]{1,39}$/.test(owner) || !/^[A-Za-z0-9._-]{1,100}$/.test(name)) throw new Error("Dados do repositório do projeto inválidos.");
+    if (data.has_pages === false) throw new Error("O projeto não publica mais a página com o bundle.");
+    return `https://${owner.toLowerCase()}.github.io/${name}/`;
 };
 
 const hash = value => {
@@ -98,7 +112,7 @@ if (status.temp_gist_id && status.created_at && Date.now() - Date.parse(status.c
 
 const [currentScript, upstreamHTML] = await Promise.all([
     getText(`${GIST_RAW}?cache=${Date.now()}`),
-    getText(`${UPSTREAM_PAGE}?cache=${Date.now()}`)
+    resolveUpstreamPage().then(page => getText(`${page}?cache=${Date.now()}`))
 ]);
 
 const upstreamBundle = extractUpstream(upstreamHTML);
@@ -141,7 +155,7 @@ if (upstreamHash === currentHash) {
         if (!old.ok && old.status !== 404) console.warn(`Não foi possível remover o Gist temporário anterior: HTTP ${old.status}`);
     }
 
-    const repo = process.env.GITHUB_REPOSITORY || "RudaGabriel/instagram-unfollowers-updater";
+    const repo = process.env.GITHUB_REPOSITORY || "RudaGabriel/instagram-unfollowers";
     const statusUrl = `https://raw.githubusercontent.com/${repo}/main/${STATUS_FILE}`;
     const newStatus = {
         status: "success",
