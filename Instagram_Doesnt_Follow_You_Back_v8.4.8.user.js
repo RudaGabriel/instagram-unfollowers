@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.4.7
+// @version      8.4.8
 // @description  Shows who doesn't follow you back on Instagram (InstagramUnfollowers)
 // @author       Ruda Gabriel
 // @license      MIT
@@ -24,11 +24,8 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.4.7:
-// - Atualização do código do projeto sem abrir aba: o painel baixa o código novo do Gist, confere a identificação e passa a usá-lo na hora, sem reinstalar.
-// - Se o navegador não permitir carregar o código assim, o instalador abre em segundo plano, sem tirar você do Instagram.
-// - Ícone do painel trocado por uma chave de ferramenta; com o painel minimizado, o botão de verificar atualização fica oculto.
-// - O link de instalação passa a ser o release único "latest", substituído a cada versão.
+// Changelog v8.4.8:
+// - Novo ícone do painel: câmera com chave de ferramenta, no mesmo traço dos outros SVGs.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -39,7 +36,7 @@ const ptBr=idioma.toLowerCase().startsWith("pt-br");
 rgStatusMsg=ptBr?"Pronto":"Ready";
 const rgEsc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const RG_SVG={
-    logo:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+    logo:'<path d="M3 9a2.5 2.5 0 0 1 2.5-2.5h2l1.5-2.5h4l1.5 2.5h2A2.5 2.5 0 0 1 19 9v2.5"/><path d="M12 19.5H5.5A2.5 2.5 0 0 1 3 17V9"/><circle cx="11" cy="12.5" r="3.2"/><path d="M21.3 15.6a2.4 2.4 0 0 1-3.1 3.1l-2.7 2.7a1.05 1.05 0 0 1-1.5-1.5l2.7-2.7a2.4 2.4 0 0 1 3.1-3.1l-1.5 1.5.15 1.35 1.35.15z"/>',
     refresh:'<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 4v5h-5"/>',
     minus:'<path d="M5 12h14"/>',
     expand:'<path d="M15 4h5v5"/><path d="M9 20H4v-5"/><path d="M20 4l-6 6"/><path d="M4 20l6-6"/>',
