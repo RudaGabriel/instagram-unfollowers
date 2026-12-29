@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.5.2
+// @version      8.5.3
 // @description  Shows who doesn't follow you back on Instagram (InstagramUnfollowers)
 // @author       Ruda Gabriel
 // @license      MIT
@@ -26,11 +26,8 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.5.2:
-// - Atualização automática: quando a nova versão não pode ser aplicada na hora, o aviso informa o motivo exato e o que fazer, em vez de uma mensagem genérica.
-// - Atualização automática: se o navegador bloquear a execução direta (política de segurança), o script registra o bloqueio e deixa a instalação a cargo da verificação automática do Tampermonkey; as verificações automáticas seguintes não exibem o aviso novamente.
-// - Botão Voltar ao topo movido para cima do botão Mensagens do Instagram, que ele cobria.
-// - Detalhes técnicos da falha passam a ser registrados no console com o prefixo [RG Tools].
+// Changelog v8.5.3:
+// - Botão Voltar ao topo centralizado na horizontal, na mesma altura de antes (rodapé da tela), sem cobrir o botão Mensagens do Instagram.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -345,11 +342,11 @@ const css=`
 #rg-floating-panel .rg-small{font-size:11px;color:var(--rg-muted);line-height:1.5;padding:0 2px}
 #rg-floating-panel .rg-small code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10.5px;padding:1px 5px;border-radius:5px;background:rgba(255,255,255,.07);color:var(--rg-text)}
 #rg-floating-panel .rg-btn:focus-visible,#rg-floating-panel .rg-iconbtn:focus-visible,#rg-floating-panel .rg-toggle:focus-visible,.scrollRGup:focus-visible,.rg-toast-x:focus-visible,.rg-toasts-clear:focus-visible,.rg-modal button:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
-.scrollRGup{position:fixed;bottom:96px;right:26px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;background:var(--rg-bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--rg-line2);box-shadow:0 10px 26px rgba(0,0,0,.4);opacity:0;transform:translateY(16px);transition:opacity .3s ease,transform .3s ease,background .15s ease;z-index:2147483646}
+.scrollRGup{position:fixed;bottom:22px;left:50%;margin-left:-22px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;background:var(--rg-bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--rg-line2);box-shadow:0 10px 26px rgba(0,0,0,.4);opacity:0;transform:translateY(16px);transition:opacity .3s ease,transform .3s ease,background .15s ease;z-index:2147483646}
 .scrollRGup.show{opacity:1;transform:translateY(0)}
 .scrollRGup.hide{opacity:0;transform:translateY(16px);pointer-events:none}
 .scrollRGup:hover{background:linear-gradient(135deg,var(--rg-a1),var(--rg-a2))}
-.scrollRGup:active{transform:scale(.94)}
+.scrollRGup.show:active{transform:scale(.94)}
 #rg-toasts{position:fixed;top:16px;right:16px;z-index:2147483647;display:flex;flex-direction:column;gap:10px;width:min(370px,calc(100vw - 32px));pointer-events:none;font-family:var(--rg-font)}
 .rg-toasts-clear{align-self:flex-end;pointer-events:auto;display:none;gap:6px;align-items:center;padding:6px 11px;border-radius:999px;border:1px solid var(--rg-line2);background:var(--rg-bg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#c7c7d1;font:600 12px var(--rg-font);cursor:pointer;transition:color .15s ease,border-color .15s ease}
 .rg-toasts-clear:hover{color:#fff;border-color:rgba(255,255,255,.24)}
