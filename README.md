@@ -1,4 +1,6 @@
-# Instagram Unfollowers
+<p align="center"><img src="assets/icon-512.png" alt="Instagram Unfollowers icon" width="112" height="112"></p>
+
+<h1 align="center">Instagram Unfollowers</h1>
 
 A Tampermonkey userscript that shows who doesn't follow you back on Instagram, with a floating control panel, an ad blocker for the feed, and updates that install themselves. A GitHub Actions workflow keeps it in sync with the latest published build of the [InstagramUnfollowers](THIRD_PARTY_NOTICES) project.
 
@@ -57,6 +59,7 @@ GitHub disables scheduled workflows after 60 days without repository activity. T
 | `scripts/sync-upstream.mjs` | Fetches the upstream build, injects it, and publishes. |
 | `scripts/release.sh` | Maintains the single `latest` release. |
 | `status/latest.json` | Publication status read by the userscript. |
+| `assets/` | Project icon (SVG and PNG) and social preview image. |
 | `THIRD_PARTY_NOTICES` | License of the bundled InstagramUnfollowers code. |
 
 ## Security

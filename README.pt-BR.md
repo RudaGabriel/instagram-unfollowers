@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icon-512.png" alt="Ícone do Instagram Unfollowers" width="112" height="112"></p>
+
 # Instagram Unfollowers — atualização automática com fallback GitHub Actions
 
 > English: [README.md](README.md)
@@ -18,7 +20,7 @@ Existe um único release, chamado `latest`, cujo arquivo é substituído a cada 
 
 As duas coisas passam pelo workflow **Sync Instagram Unfollowers upstream**: ele usa o `.user.js` do repositório como base, coloca o código atual do projeto na `GETFL()`, atualiza o Gist permanente (de onde o Tampermonkey puxa a atualização automática) e cria o release. Não é preciso colar nada no Gist à mão.
 
-## O que o userscript v8.5.7 faz
+## O que o userscript v8.5.8 faz
 
 1. De hora em hora (frequência ajustável em **Configurações**) e no botão de verificar, lê a versão publicada no Gist.
 2. Se houver versão nova, tenta aplicá-la na hora, sem recarregar. Em páginas cuja política de segurança bloqueia essa execução (o caso do Instagram na maioria dos navegadores), o painel e o aviso mostram o link de instalação do último release.
@@ -43,7 +45,7 @@ O pacote está preparado para este repositório público:
 4. No repositório, abra **Settings → Secrets and variables → Actions → New repository secret**.
 5. Crie o secret chamado `GIST_TOKEN` e cole o token recém-criado.
 6. Abra **Actions → Sync Instagram Unfollowers upstream** e execute **Run workflow** para validar a primeira execução.
-7. No userscript v8.5.7, a constante `RG_REPO` já aponta para esse repositório. Se escolher outro nome/conta, altere só ela.
+7. No userscript v8.5.8, a constante `RG_REPO` já aponta para esse repositório. Se escolher outro nome/conta, altere só ela.
 8. O Gist permanente é atualizado pela Action a partir do `.user.js` do repositório.
 
 A Action também verifica o projeto a cada 15 minutos. A execução agendada pode sofrer atrasos do GitHub; o botão **Run workflow** é a opção imediata quando houver atualização.
@@ -57,7 +59,7 @@ A Action também verifica o projeto a cada 15 minutos. A execução agendada pod
 
 ## Arquivos
 
-- `Instagram_Doesnt_Follow_You_Back_v8.5.7.user.js`: userscript atualizado.
+- `Instagram_Doesnt_Follow_You_Back_v8.5.8.user.js`: userscript atualizado.
 - `.github/workflows/sync-upstream.yml`: workflow agendado e manual.
 - `scripts/sync-upstream.mjs`: rotina de atualização e publicação.
 - `status/latest.json`: estado de publicação consultado pelo userscript.
