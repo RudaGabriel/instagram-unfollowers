@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.4.5
+// @version      8.4.6
 // @description  Shows who doesn't follow you back on Instagram (InstagramUnfollowers)
 // @author       Ruda Gabriel
 // @license      MIT
@@ -21,8 +21,10 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.4.5:
-// - A atualização abre o instalador pelo release do GitHub; o Gist temporário deixou de existir.
+// Changelog v8.4.6:
+// - Corrigido: botões do painel passavam da borda direita com textos longos; a grade agora respeita a largura do painel.
+// - Botões Anti-ads, Zoom out e Scroll up mostram o estado por um indicador ao lado do nome (texto completo no tooltip).
+// - A linha de atualização quebra em duas linhas para o link "Atualizar" não ficar escondido.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -53,6 +55,13 @@ const RG_SVG={
     trash:'<path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7"/><path d="M9 7V4.5h6V7"/>'
 };
 const rgSvg=(name,size=16)=>`<svg class="rg-svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${RG_SVG[name]||RG_SVG.info}</svg>`;
+const rgSetToggle=(btn,label,on)=>{
+    if(!btn) return;
+    rgSetBtn(btn,label);
+    btn.classList.toggle("rg-on",!!on);
+    btn.setAttribute("aria-pressed",on?"true":"false");
+    btn.title=`${label}: ${ptBr?(on?"Ligado":"Desligado"):(on?"On":"Off")}`;
+};
 const RG_KIND_ICON={success:"checkCircle",error:"xCircle",warn:"alert",info:"info",update:"download"};
 const rgSetBtn=(btn,label,icon)=>{
     if(!btn) return;
@@ -237,13 +246,17 @@ const css=`
 #rg-floating-panel .rg-led.rg-busy{background:#fbbf24;box-shadow:0 0 0 3px rgba(251,191,36,.18);animation:rgpulse 1.4s ease-in-out infinite}
 @keyframes rgpulse{50%{opacity:.45}}
 #rg-floating-panel .rg-status{font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#rg-floating-panel .rg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#rg-floating-panel .rg-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#rg-floating-panel .rg-grid>*,#rg-floating-panel .rg-body>*{min-width:0}
 #rg-floating-panel .rg-btn{display:flex;align-items:center;gap:8px;min-height:40px;padding:9px 11px;border-radius:12px;border:1px solid var(--rg-line);background:rgba(255,255,255,.04);color:var(--rg-text);font-size:12px;font-weight:550;text-align:left;cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .12s ease,filter .15s ease}
 #rg-floating-panel .rg-btn .rg-svg{color:var(--rg-muted);transition:color .15s ease}
 #rg-floating-panel .rg-btn:hover{background:rgba(255,255,255,.07);border-color:var(--rg-line2)}
 #rg-floating-panel .rg-btn:hover .rg-svg{color:var(--rg-text)}
 #rg-floating-panel .rg-btn:active{transform:scale(.98)}
-#rg-floating-panel .rg-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rg-floating-panel .rg-lbl{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rg-floating-panel .rg-btn.rg-primary .rg-lbl{flex:0 1 auto}
+#rg-floating-panel .rg-btn[aria-pressed]::after{content:"";flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.22);transition:background .15s ease,box-shadow .15s ease}
+#rg-floating-panel .rg-btn[aria-pressed="true"]::after{background:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.2)}
 #rg-floating-panel .rg-btn.rg-primary{grid-column:1/-1;justify-content:center;font-weight:600;font-size:12.5px;color:#fff;border-color:transparent;background:linear-gradient(135deg,var(--rg-a1),var(--rg-a2));box-shadow:0 8px 20px rgba(139,92,246,.28)}
 #rg-floating-panel .rg-btn.rg-primary .rg-svg{color:#fff}
 #rg-floating-panel .rg-btn.rg-primary:hover{filter:brightness(1.08)}
@@ -257,6 +270,7 @@ const css=`
 #rg-floating-panel .rg-setting-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 #rg-floating-panel .rg-setting-txt b{font-size:12px;font-weight:600}
 #rg-floating-panel .rg-setting-txt span{font-size:11px;color:var(--rg-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rg-floating-panel .rg-setting-txt span.rg-updstate{white-space:normal;overflow-wrap:anywhere;line-height:1.4}
 #rg-floating-panel .rg-link{color:#c4b5fd;font-weight:600;text-decoration:none;margin-left:4px}
 #rg-floating-panel .rg-link:hover{text-decoration:underline}
 #rg-floating-panel .rg-toggle{width:38px;height:22px;border-radius:999px;background:rgba(255,255,255,.14);position:relative;cursor:pointer;flex:0 0 auto;transition:background .2s ease}
@@ -729,8 +743,7 @@ function ensureAntiAds(){
     const on=localStorage.getItem(LS_ANTI_ADS)==="true";
     const btn=document.querySelector('#rg-floating-panel [data-act="antiads"]');
     if(btn){
-        rgSetBtn(btn,ptBr?("Anti-ads: "+(on?"Ligado":"Desligado")):("Anti-ads: "+(on?"On":"Off")));
-        btn.classList.toggle("rg-on",on);
+        rgSetToggle(btn,"Anti-ads",on);
     }
     if(!on){
         if(rgAdsObs){rgAdsObs.disconnect();rgAdsObs=null;}
@@ -806,9 +819,9 @@ const buildPanel=()=>{
         <div class="rg-grid">
             <button type="button" class="rg-btn rg-primary" data-act="detect">${rgSvg("userX")}<span class="rg-lbl">${ptBr?"Detectar Unfollowers":"Detect Unfollowers"}</span></button>
             <button type="button" class="rg-btn" data-act="mark" data-rg-icon="checkSquare">${rgSvg("checkSquare")}<span class="rg-lbl">${ptBr?"Marcar todos":"Mark all"}</span></button>
-            <button type="button" class="rg-btn" data-act="antiads">${rgSvg("shield")}<span class="rg-lbl">${ptBr?("Anti-ads: "+(antiAdsOn?"Ligado":"Desligado")):("Anti-ads: "+(antiAdsOn?"On":"Off"))}</span></button>
+            <button type="button" class="rg-btn" data-act="antiads">${rgSvg("shield")}<span class="rg-lbl">Anti-ads</span></button>
             <button type="button" class="rg-btn" data-act="zoom">${rgSvg("zoomOut")}<span class="rg-lbl">Zoom out</span></button>
-            <button type="button" class="rg-btn" data-act="scrollup">${rgSvg("arrowUp")}<span class="rg-lbl">${ptBr?("Scroll up: "+(on?"Ligado":"Desligado")):("Scroll up: "+(on?"On":"Off"))}</span></button>
+            <button type="button" class="rg-btn" data-act="scrollup">${rgSvg("arrowUp")}<span class="rg-lbl">Scroll up</span></button>
         </div>
         <div class="rg-setting">
             <div class="rg-setting-ico">${rgSvg("userPlus")}</div>
@@ -1029,8 +1042,8 @@ const buildPanel=()=>{
     window.addEventListener("pointerup",endDrag);
     window.addEventListener("pointercancel",endDrag);
     window.addEventListener("blur",endDrag);
-    setZoomText=on=>{const btn=p.querySelector('[data-act="zoom"]');if(!btn) return;rgSetBtn(btn,ptBr?("Zoom out: "+(on?"Ligado":"Desligado")):("Zoom out: "+(on?"On":"Off")));btn.classList.toggle("rg-on",!!on);};
-    setScrollUpText=on=>{const btn=p.querySelector('[data-act="scrollup"]');if(!btn) return;rgSetBtn(btn,ptBr?("Scroll up: "+(on?"Ligado":"Desligado")):("Scroll up: "+(on?"On":"Off")));btn.classList.toggle("rg-on",!!on);};
+    setZoomText=on=>{const btn=p.querySelector('[data-act="zoom"]');if(!btn) return;rgSetToggle(btn,"Zoom out",on);};
+    setScrollUpText=on=>{const btn=p.querySelector('[data-act="scrollup"]');if(!btn) return;rgSetToggle(btn,"Scroll up",on);};
     setZoomText(localStorage.getItem(LS.zoom)==="true");
     setScrollUpText(localStorage.getItem(LS.scrollUp)!=="false");
     clampInto();
