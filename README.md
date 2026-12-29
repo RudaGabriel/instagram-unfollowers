@@ -61,3 +61,7 @@ A Action também verifica o projeto a cada 15 minutos. A execução agendada pod
 - `status/latest.json`: estado de publicação consultado pelo userscript.
 - `THIRD_PARTY_NOTICES`: licença do código do projeto InstagramUnfollowers incluído no userscript.
 - `scripts/release.sh`: release automático com o userscript pronto para instalar.
+
+## Manutenção automática
+
+O GitHub desativa execuções agendadas após 60 dias sem atividade. O fluxo `keepalive.yml` roda no dia 1 de cada mês, grava `status/keepalive.txt` e confirma que a sincronização continua habilitada.

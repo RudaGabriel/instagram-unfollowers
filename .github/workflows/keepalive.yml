@@ -1,0 +1,39 @@
+name: Manter a verificação automática ativa
+
+# O GitHub desativa execuções agendadas após 60 dias sem atividade no repositório.
+# Este fluxo grava um commit mensal de manutenção para manter a sincronização ativa.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 1 * *"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: instagram-unfollowers-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Registrar manutenção mensal
+        run: |
+          mkdir -p status
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > status/keepalive.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add status/keepalive.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Manutenção mensal da verificação automática"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Garantir que a sincronização siga habilitada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable sync-upstream.yml --repo "${GITHUB_REPOSITORY}" || echo "Aviso: não consegui confirmar a sincronização como habilitada."
