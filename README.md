@@ -11,8 +11,10 @@ https://github.com/RudaGabriel/instagram-unfollowers/releases/latest/download/in
 
 Cada atualização gera um release automático com o arquivo completo, já com o código mais recente do projeto:
 
-- quando o `.user.js` deste repositório muda no `main` (workflow **Release userscript**);
-- quando a Action de sincronização publica uma versão nova do projeto (workflow **Sync Instagram Unfollowers upstream**).
+- quando o `.user.js` deste repositório muda no `main`;
+- quando o projeto InstagramUnfollowers publica código novo.
+
+As duas coisas passam pelo workflow **Sync Instagram Unfollowers upstream**: ele usa o `.user.js` do repositório como base, coloca o código atual do projeto na `GETFL()`, atualiza o Gist permanente (de onde o Tampermonkey puxa a atualização automática) e cria o release. Não é preciso colar nada no Gist à mão.
 
 ## O que o userscript v8.4.4 faz
 
@@ -37,7 +39,7 @@ O pacote está preparado para este repositório público:
 5. Crie o secret chamado `GIST_TOKEN` e cole o token recém-criado.
 6. Abra **Actions → Sync Instagram Unfollowers upstream** e execute **Run workflow** para validar a primeira execução.
 7. No userscript v8.4.4, a constante `RG_REPO` já aponta para esse repositório. Se escolher outro nome/conta, altere só ela.
-8. Atualize o Gist permanente com `Instagram_Doesnt_Follow_You_Back_v8.4.4.user.js`.
+8. O Gist permanente é atualizado pela Action a partir do `.user.js` do repositório.
 
 A Action também verifica o projeto a cada 15 minutos. A execução agendada pode sofrer atrasos do GitHub; o botão **Run workflow** é a opção imediata quando houver atualização.
 
@@ -56,4 +58,4 @@ A Action também verifica o projeto a cada 15 minutos. A execução agendada pod
 - `scripts/sync-upstream.mjs`: rotina de atualização e publicação.
 - `status/latest.json`: estado de publicação consultado pelo userscript.
 - `THIRD_PARTY_NOTICES`: licença do código do projeto InstagramUnfollowers incluído no userscript.
-- `.github/workflows/release.yml` e `scripts/release.sh`: release automático com o userscript pronto para instalar.
+- `scripts/release.sh`: release automático com o userscript pronto para instalar.

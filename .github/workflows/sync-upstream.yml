@@ -2,6 +2,10 @@ name: Sync Instagram Unfollowers upstream
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "*.user.js"
   schedule:
     - cron: "*/15 * * * *"
 
@@ -34,7 +38,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.build.outputs.version }}
           FILE: ${{ steps.build.outputs.file }}
-        run: bash scripts/release.sh "Atualização automática com o código mais recente do projeto InstagramUnfollowers."
+        run: bash scripts/release.sh "Nova versão do userscript, com o código deste repositório e o código mais recente do projeto InstagramUnfollowers."
       - name: Publish status for the userscript
         run: |
           git config user.name "github-actions[bot]"

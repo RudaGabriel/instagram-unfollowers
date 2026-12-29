@@ -7,7 +7,6 @@ const GIST_RAW = `https://gist.githubusercontent.com/RudaGabriel/${GIST_ID}/raw/
 const UPSTREAM_REPO_ID = 291759250;
 const STATUS_FILE = "status/latest.json";
 const TOKEN = process.env.GIST_TOKEN;
-const MODE = process.env.MODE === "repo" ? "repo" : "gist";
 const API_TOKEN = TOKEN || process.env.GITHUB_TOKEN || "";
 const DIST_FILE = "dist/instagram-unfollowers.user.js";
 const setOutput = (key, value) => {
@@ -22,7 +21,7 @@ const writeDist = (script, version) => {
     setOutput("file", DIST_FILE);
 };
 
-if (MODE === "gist" && !TOKEN) throw new Error("Configure o Secret GIST_TOKEN com um token GitHub que tenha escopo gist.");
+if (!TOKEN) throw new Error("Configure o Secret GIST_TOKEN com um token GitHub que tenha escopo gist.");
 
 const github = async (url, method = "GET", body) => {
     const response = await fetch(url, {
@@ -99,34 +98,30 @@ const bumpVersion = version => {
     return parts.join(".");
 };
 
-const replaceBundle = (script, bundle) => {
+const GETFL_BLOCK = /function GETFL\s*\(\s*\)\s*\{[\s\S]*?\n\};(?=\s*\nlet Working)/;
+const VERSION_LINE = /^\/\/ @version\s+[^\r\n]+/m;
+// Compara dois userscripts ignorando o bundle da GETFL() e a linha @version.
+const baseOf = script => script.replace(GETFL_BLOCK, "function GETFL() {\n};").replace(VERSION_LINE, "").replace(/\r\n/g, "\n").trim();
+
+const readRepoScript = () => {
+    const files = fs.readdirSync(".").filter(name => /\.user\.js$/i.test(name)).sort();
+    if (files.length !== 1) throw new Error(`Esperava 1 userscript na raiz do repositório, achei ${files.length}.`);
+    const script = fs.readFileSync(files[0], "utf8");
+    if (!script.startsWith("// ==UserScript==") || !GETFL_BLOCK.test(script)) throw new Error(`${files[0]} não parece o userscript esperado.`);
+    return { name: files[0], script };
+};
+
+const replaceBundle = (script, bundle, floorVersion = "0") => {
     const block = /function GETFL\s*\(\s*\)\s*\{[\s\S]*?\n\};(?=\s*\nlet Working)/;
     if (!block.test(script)) throw new Error("Não consegui identificar o bloco GETFL() no userscript principal.");
     const updated = script.replace(block, () => `function GETFL() {\n${bundle}\n};`);
     if (updated === script || !updated.includes(bundle)) throw new Error("A substituição do bundle não foi validada.");
-    const currentVersion = versionOf(script);
+    const ownVersion = versionOf(script);
+    const currentVersion = compareVersion(floorVersion, ownVersion) > 0 ? floorVersion : ownVersion;
     const timestampVersion = `8.${Date.now()}`;
     const nextVersion = compareVersion(timestampVersion, currentVersion) > 0 ? timestampVersion : bumpVersion(currentVersion);
     return updated.replace(/^\/\/ @version\s+[^\r\n]+/m, `// @version      ${nextVersion}`);
 };
-
-if (MODE === "repo") {
-    // Monta o userscript do repositório com o bundle atual do projeto, para o release.
-    const files = fs.readdirSync(".").filter(name => /\.user\.js$/i.test(name)).sort();
-    if (files.length !== 1) throw new Error(`Esperava 1 userscript na raiz do repositório, achei ${files.length}.`);
-    const base = fs.readFileSync(files[0], "utf8");
-    if (!base.startsWith("// ==UserScript==")) throw new Error(`${files[0]} não parece um userscript.`);
-    const page = await resolveUpstreamPage();
-    const bundle = extractUpstream(await getText(`${page}?cache=${Date.now()}`));
-    const block = /function GETFL\s*\(\s*\)\s*\{[\s\S]*?\n\};(?=\s*\nlet Working)/;
-    if (!block.test(base)) throw new Error("Não consegui identificar o bloco GETFL() no userscript do repositório.");
-    const built = base.replace(block, () => `function GETFL() {\n${bundle}\n};`);
-    if (built === base || !built.includes(bundle)) throw new Error("A substituição do bundle não foi validada.");
-    const version = versionOf(built);
-    writeDist(built, version);
-    console.log(`Userscript ${version} montado a partir de ${files[0]} para release.`);
-    process.exit(0);
-}
 
 const status = fs.existsSync(STATUS_FILE) ? JSON.parse(fs.readFileSync(STATUS_FILE, "utf8")) : {};
 let statusChanged = false;
@@ -153,8 +148,11 @@ if (!currentBlock) throw new Error("Não consegui extrair o GETFL() atualmente p
 
 const upstreamHash = hash(upstreamBundle);
 const currentHash = hash(currentBlock[1].trim());
+const repoScript = readRepoScript();
+const baseChanged = baseOf(repoScript.script) !== baseOf(currentScript);
+if (baseChanged) console.log(`O userscript do repositório (${repoScript.name}) mudou em relação ao Gist.`);
 
-if (upstreamHash === currentHash) {
+if (upstreamHash === currentHash && !baseChanged) {
     if (statusChanged || status.upstream_hash !== upstreamHash || !status.status) {
         status.status = status.temporary_raw_url ? "success" : "up-to-date";
         status.checked_at = new Date().toISOString();
@@ -164,8 +162,8 @@ if (upstreamHash === currentHash) {
     }
     console.log(`Sem atualização upstream. Bundle ${upstreamHash}.`);
 } else {
-    if (compareVersion(versionOf(currentScript), "8.4") < 0) throw new Error("O Gist principal precisa ser atualizado manualmente para o userscript v8.4 antes de habilitar o fluxo automático.");
-    const updatedScript = replaceBundle(currentScript, upstreamBundle);
+    // O código do repositório é a base; o Gist recebe sempre esse código com o bundle atual do projeto.
+    const updatedScript = replaceBundle(repoScript.script, upstreamBundle, versionOf(currentScript));
     const version = versionOf(updatedScript);
 
     await github(`https://api.github.com/gists/${GIST_ID}`, "PATCH", {
