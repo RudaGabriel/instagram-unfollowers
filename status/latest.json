@@ -1,10 +1,10 @@
 {
   "status": "success",
-  "version": "8.1798563192672",
+  "version": "8.1798568544164",
   "upstream_hash": "984f62ed",
-  "temporary_raw_url": "https://gist.githubusercontent.com/RudaGabriel/4d0507a295a9056e86379109f6e35d22/raw/7e2bba057afb2f59971a1896574cda9468d1deed/instagram-dfyb.user.js",
+  "temporary_raw_url": "https://gist.githubusercontent.com/RudaGabriel/3b156f69fd6b9896436c917df885550f/raw/179122f61bb471603a869124b141e4bd1e930c15/instagram-dfyb.user.js",
   "permanent_raw_url": "https://gist.githubusercontent.com/RudaGabriel/50499db214cfdf871696c0b410c73e2c/raw/instagram-dfyb.user.js",
-  "temp_gist_id": "4d0507a295a9056e86379109f6e35d22",
-  "created_at": "2026-12-29T16:53:16.251Z",
-  "checked_at": "2026-12-29T16:53:16.251Z"
+  "temp_gist_id": "3b156f69fd6b9896436c917df885550f",
+  "created_at": "2026-12-29T18:22:27.513Z",
+  "checked_at": "2026-12-29T18:22:27.513Z"
 }
