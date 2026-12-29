@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.4.6
+// @version      8.4.7
 // @description  Shows who doesn't follow you back on Instagram (InstagramUnfollowers)
 // @author       Ruda Gabriel
 // @license      MIT
@@ -14,6 +14,9 @@
 // @grant        GM_xmlhttpRequest
 // @grant        GM_info
 // @grant        GM_openInTab
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_deleteValue
 // @connect      gist.github.com
 // @connect      gist.githubusercontent.com
 // @connect      raw.githubusercontent.com
@@ -21,10 +24,11 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.4.6:
-// - Corrigido: botões do painel passavam da borda direita com textos longos; a grade agora respeita a largura do painel.
-// - Botões Anti-ads, Zoom out e Scroll up mostram o estado por um indicador ao lado do nome (texto completo no tooltip).
-// - A linha de atualização quebra em duas linhas para o link "Atualizar" não ficar escondido.
+// Changelog v8.4.7:
+// - Atualização do código do projeto sem abrir aba: o painel baixa o código novo do Gist, confere a identificação e passa a usá-lo na hora, sem reinstalar.
+// - Se o navegador não permitir carregar o código assim, o instalador abre em segundo plano, sem tirar você do Instagram.
+// - Ícone do painel trocado por uma chave de ferramenta; com o painel minimizado, o botão de verificar atualização fica oculto.
+// - O link de instalação passa a ser o release único "latest", substituído a cada versão.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -35,7 +39,7 @@ const ptBr=idioma.toLowerCase().startsWith("pt-br");
 rgStatusMsg=ptBr?"Pronto":"Ready";
 const rgEsc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const RG_SVG={
-    logo:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+    logo:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
     refresh:'<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 4v5h-5"/>',
     minus:'<path d="M5 12h14"/>',
     expand:'<path d="M15 4h5v5"/><path d="M9 20H4v-5"/><path d="M20 4l-6 6"/><path d="M4 20l6-6"/>',
@@ -114,6 +118,50 @@ const readUpstreamStatus=cb=>{
     }
     fetch(url,{cache:"no-store"}).then(r=>{if(!r.ok) throw new Error("http-"+r.status);return r.text()}).then(t=>{const o=parse(t);cb(o,o?"":"parse")}).catch(()=>cb(null,"network"));
 };
+const RG_HOT_KEY="rg_hot_bundle";
+const rgGetHot=()=>{
+    try{
+        const o=typeof GM_getValue==="function"?GM_getValue(RG_HOT_KEY,null):null;
+        return o&&typeof o.code==="string"&&rgValidHash(o.hash)&&hashUpstreamCode(o.code)===o.hash?o:null;
+    }catch{return null}
+};
+const rgSetHot=o=>{try{if(typeof GM_setValue==="function") GM_setValue(RG_HOT_KEY,o)}catch{}};
+const rgClearHot=()=>{try{if(typeof GM_deleteValue==="function") GM_deleteValue(RG_HOT_KEY)}catch{}};
+// Código do projeto em uso: o baixado pelo painel (se for diferente do instalado) ou o instalado.
+const getActiveUpstreamCode=()=>{
+    const inst=getLocalUpstreamCode();
+    const instHash=inst?hashUpstreamCode(inst):"";
+    const hot=rgGetHot();
+    if(!hot) return inst;
+    const known=getUpstreamState().remoteHash;
+    if(hot.hash===instHash||(instHash&&instHash===known)){rgClearHot();return inst;}
+    return hot.code;
+};
+const rgRunBundle=()=>{
+    const inst=getLocalUpstreamCode();
+    const code=getActiveUpstreamCode();
+    if(code&&code!==inst){
+        try{(new Function(code))();return;}
+        catch(e){console.error("[RG Tools] código baixado falhou; usando o instalado.",e);rgClearHot();}
+    }
+    GETFL();
+};
+// Baixa o código do projeto do Gist, confere a identificação e guarda para uso imediato.
+const rgHotUpdate=async expectedHash=>{
+    const r=await rgRequest({method:"GET",url:GIST_RAW+(GIST_RAW.includes("?")?"&":"?")+"rg_hot="+Date.now(),timeout:30000});
+    if(!r.ok) return "unavailable";
+    const m=r.responseText.match(/function GETFL\s*\(\s*\)\s*\{\s*([\s\S]*?)\n\};(?=\s*\nlet Working)/);
+    const code=m?m[1].trim():"";
+    if(!code||hashUpstreamCode(code)!==expectedHash) return "unavailable";
+    try{new Function(code)}catch(e){return "blocked"}
+    rgSetHot({hash:expectedHash,code,at:Date.now()});
+    return "ok";
+};
+const rgHotApplied=()=>{
+    showCascadeAlert(ptBr?"Código do projeto atualizado aqui mesmo, sem reinstalar.<br>Já vale no próximo <b>Detectar Unfollowers</b>.":"Project code updated in place, no reinstall needed.<br>It applies on the next <b>Detect Unfollowers</b>.","success");
+    msgStatus(ptBr?"Código atualizado":"Code updated",4000);
+    panelApi?.sync?.();
+};
 const checkUpstreamUpdates=(silent=true)=>{
     if(rgUpstreamLock) return;
     rgUpstreamLock=true;
@@ -126,7 +174,9 @@ const checkUpstreamUpdates=(silent=true)=>{
             panelApi?.sync?.();
             return;
         }
-        const local=getLocalUpstreamCode();
+        const inst=getLocalUpstreamCode();
+        if(inst&&hashUpstreamCode(inst)===remoteHash) rgClearHot();
+        const local=getActiveUpstreamCode();
         const localHash=local?hashUpstreamCode(local):"";
         const localLabel=localHash||(ptBr?"vazio":"empty");
         const available=localHash!==remoteHash;
@@ -153,9 +203,9 @@ const rgRequest=options=>new Promise(resolve=>{
 });
 const openUpdatedUserscript=(url,label)=>{
     if(!/^https:\/\//i.test(url)) return false;
-    if(typeof GM_openInTab==="function") GM_openInTab(url,{active:true,insert:true});
+    if(typeof GM_openInTab==="function") GM_openInTab(url,{active:false,insert:true,setParent:true});
     else window.open(url,"_blank","noopener");
-    showCascadeAlert(ptBr?`Userscript atualizado publicado em ${label}.<br>Abrindo o instalador do Tampermonkey...`:`Updated userscript published through ${label}.<br>Opening the Tampermonkey installer...`,"success");
+    showCascadeAlert(ptBr?`Nova versão pronta (${label}).<br>O instalador do Tampermonkey abriu em segundo plano; confirme a instalação quando puder.`:`New version ready (${label}).<br>The Tampermonkey installer opened in the background; confirm the install when you can.`,"update");
     return true;
 };
 const fallbackGitHubActions=async expectedHash=>{
@@ -181,7 +231,12 @@ const fallbackGitHubActions=async expectedHash=>{
         if(!block||!version||hashUpstreamCode(block[1].trim())!==expectedHash||compareVersion(version[1].trim(),VERSION)<=0) return false;
         return openUpdatedUserscript(GIST_RAW,"Gist principal");
     };
-    if(openFromStatus(await readStatus())||await openFromMainGist()) return;
+    const tryApply=async status=>{
+        const hot=await rgHotUpdate(expectedHash);
+        if(hot==="ok"){rgHotApplied();return true;}
+        return openFromStatus(status)||await openFromMainGist();
+    };
+    if(await tryApply(await readStatus())) return;
     showNeonAlert(ptBr?`A atualização ainda não foi publicada no Gist.<br><br>Ela é montada pelo GitHub Actions. Na aba que será aberta, entre em <b>Actions</b> e clique em <b>Run workflow</b>. O token fica somente nos Secrets do GitHub; o userscript não recebe nem envia esse segredo.<br><br>Depois, esta página verificará o resultado automaticamente por até 10 minutos.`:`The update has not been published to the Gist yet.<br><br>It is built by GitHub Actions. In the tab that opens, go to <b>Actions</b> and click <b>Run workflow</b>. The token stays in GitHub Secrets; the userscript never receives or sends it.<br><br>This page will check for the result automatically for up to 10 minutes.`,{variant:"info",confirm:ptBr?"Abrir GitHub Actions":"Open GitHub Actions",cancel:ptBr?"Cancelar":"Cancel"},accepted=>{
         if(!accepted) return;
         if(typeof GM_openInTab==="function") GM_openInTab(GH_ACTIONS_RUN_URL,{active:true,insert:true});
@@ -189,7 +244,7 @@ const fallbackGitHubActions=async expectedHash=>{
         const started=Date.now();
         const poll=async()=>{
             const status=await readStatus();
-            if(openFromStatus(status)||await openFromMainGist()) return;
+            if(await tryApply(status)) return;
             if(Date.now()-started>=10*60*1000){
                 showCascadeAlert(ptBr?"Ainda não recebi o resultado do GitHub Actions. Confira se o workflow foi executado e se o GIST_TOKEN está configurado.":"I haven't received the GitHub Actions result. Check that the workflow ran and GIST_TOKEN is configured.","warn");
                 return;
@@ -241,6 +296,7 @@ const css=`
 #rg-floating-panel.rg-rowmin{width:auto}
 #rg-floating-panel.rg-rowmin .rg-head{border-bottom:0;padding:8px}
 #rg-floating-panel.rg-rowmin .rg-titlewrap{display:none}
+#rg-floating-panel.rg-rowmin [data-act="upd"]{display:none}
 #rg-floating-panel .rg-statusbar{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:12px;background:var(--rg-card);border:1px solid var(--rg-line);font-size:12px}
 #rg-floating-panel .rg-led{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.16);flex:0 0 auto}
 #rg-floating-panel .rg-led.rg-busy{background:#fbbf24;box-shadow:0 0 0 3px rgba(251,191,36,.18);animation:rgpulse 1.4s ease-in-out infinite}
@@ -957,14 +1013,14 @@ const buildPanel=()=>{
         if(act==="mark") return ((macro?stopMarkAll():startMarkAll()),sync());
         if(act==="detect"){
             if(b.disabled) return msgStatus(ptBr?"Detect Unfollowers desativado.":"Detect Unfollowers disabled.");
-            if(typeof GETFL==="function"&&!getLocalUpstreamCode()){
+            if(typeof GETFL==="function"&&!getActiveUpstreamCode()){
                 msgStatus(ptBr?"Código do projeto ainda não instalado.":"Project code not installed yet.",6000);
                 checkUpstreamUpdates(false);
                 return;
             }
             watchRunScan();
             if(typeof GETFL!=="function") return msgStatus(ptBr?"GETFL() não encontrado.":"GETFL() not found.");
-            try{GETFL()}catch{}
+            try{rgRunBundle()}catch(e){console.error(e)}
             if(document.querySelector(".run-scan")){
                 rgScanRunning=true;
                 setDetectDisabled(true);

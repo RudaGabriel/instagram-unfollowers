@@ -180,7 +180,7 @@ if (upstreamHash === currentHash && !baseChanged) {
         status: "success",
         version,
         upstream_hash: upstreamHash,
-        install_url: `https://github.com/${repo}/releases/download/v${version}/instagram-unfollowers.user.js`,
+        install_url: `https://github.com/${repo}/releases/download/latest/instagram-unfollowers.user.js`,
         permanent_raw_url: GIST_RAW,
         published_at: now,
         checked_at: now
