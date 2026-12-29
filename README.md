@@ -2,17 +2,15 @@
 
 Este pacote acompanha o bundle oficial de `davidarroyo1234/InstagramUnfollowers`, substitui somente o `GETFL()` do userscript e preserva o restante das personalizações de Ruda.
 
-## O que o userscript v8.4 faz
+## O que o userscript v8.4.1 faz
 
-1. Compara o bundle local com o bundle publicado pelo projeto original.
-2. Quando há mudança, pede confirmação antes de montar a nova versão.
-3. Baixa o userscript principal do Gist permanente e substitui apenas `function GETFL()`.
-4. Tenta publicar o arquivo completo no Pawste (validade de 1 dia) e confere o conteúdo pela URL raw.
-5. Se falhar, tenta paste.gg anônimo (validade de 1 dia), também verificando o conteúdo antes de abrir.
-6. Se os dois falharem, abre a GitHub Action para execução manual. A Action usa `GIST_TOKEN` armazenado em GitHub Secrets, atualiza o Gist permanente, cria um Gist secreto temporário e publica o link em `status/latest.json`.
-7. O userscript acompanha o status e abre o instalador quando a Action conclui.
+1. Compara o bundle local com o bundle publicado pelo projeto original. Uma `GETFL()` vazia conta como atualização disponível.
+2. Quando há mudança, pede confirmação antes de buscar a nova versão.
+3. Se a GitHub Action já publicou o código novo, abre o instalador direto pelo Gist (temporário ou permanente).
+4. Se ainda não publicou, abre a GitHub Action para execução manual. A Action usa `GIST_TOKEN` armazenado em GitHub Secrets, troca só a `function GETFL()` do Gist permanente, cria um Gist secreto temporário e publica o link em `status/latest.json`.
+5. O userscript acompanha o status por até 10 minutos e abre o instalador quando a Action conclui.
 
-Pawste e paste.gg recebem o código completo do userscript. Não recebem o token GitHub. Os links temporários são não listados, mas qualquer pessoa que obtiver o link pode ler o código.
+Os links do Gist terminam em `.user.js`, que é o formato que o Tampermonkey reconhece para abrir o instalador. Por isso Pawste e paste.gg saíram do fluxo.
 
 ## Configuração do fallback GitHub Actions
 
@@ -26,10 +24,10 @@ O pacote está preparado para este repositório público:
 4. No repositório, abra **Settings → Secrets and variables → Actions → New repository secret**.
 5. Crie o secret chamado `GIST_TOKEN` e cole o token recém-criado.
 6. Abra **Actions → Sync Instagram Unfollowers upstream** e execute **Run workflow** para validar a primeira execução.
-7. No userscript v8.4, os endereços `GH_ACTIONS_RUN_URL` e `GH_ACTIONS_STATUS_URL` já apontam para esse repositório. Se escolher outro nome/conta, altere esses dois endereços.
-8. Atualize o Gist permanente com `Instagram_Doesnt_Follow_You_Back_v8.4.user.js`.
+7. No userscript v8.4.1, os endereços `GH_ACTIONS_RUN_URL` e `GH_ACTIONS_STATUS_URL` já apontam para esse repositório. Se escolher outro nome/conta, altere esses dois endereços.
+8. Atualize o Gist permanente com `Instagram_Doesnt_Follow_You_Back_v8.4.1.user.js`.
 
-A Action também verifica o projeto a cada 15 minutos. A execução agendada pode sofrer atrasos do GitHub; o botão **Run workflow** é a opção imediata quando os dois serviços de paste falharem.
+A Action também verifica o projeto a cada 15 minutos. A execução agendada pode sofrer atrasos do GitHub; o botão **Run workflow** é a opção imediata quando houver atualização.
 
 ## Segurança
 
@@ -41,7 +39,7 @@ A Action também verifica o projeto a cada 15 minutos. A execução agendada pod
 
 ## Arquivos
 
-- `Instagram_Doesnt_Follow_You_Back_v8.4.user.js`: userscript atualizado.
+- `Instagram_Doesnt_Follow_You_Back_v8.4.1.user.js`: userscript atualizado.
 - `.github/workflows/sync-upstream.yml`: workflow agendado e manual.
 - `scripts/sync-upstream.mjs`: rotina de atualização e publicação.
 - `status/latest.json`: estado de publicação consultado pelo userscript.
