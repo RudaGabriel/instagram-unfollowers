@@ -125,16 +125,19 @@ const replaceBundle = (script, bundle, floorVersion = "0") => {
 
 const status = fs.existsSync(STATUS_FILE) ? JSON.parse(fs.readFileSync(STATUS_FILE, "utf8")) : {};
 let statusChanged = false;
-if (status.temp_gist_id && status.created_at && Date.now() - Date.parse(status.created_at) > 24 * 60 * 60 * 1000) {
+if (status.temp_gist_id) {
+    // Legado: versões antigas criavam um Gist temporário; agora a instalação vem do release.
     const deleted = await fetch(`https://api.github.com/gists/${status.temp_gist_id}`, {
         method: "DELETE",
         headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${TOKEN}`, "X-GitHub-Api-Version": "2022-11-28" }
     });
-    if (!deleted.ok && deleted.status !== 404) throw new Error(`Não consegui limpar o Gist temporário antigo: HTTP ${deleted.status}`);
-    status.temp_gist_id = null;
-    status.temporary_raw_url = null;
-    status.created_at = null;
-    statusChanged = true;
+    if (!deleted.ok && deleted.status !== 404) console.warn(`Não consegui apagar o Gist temporário antigo: HTTP ${deleted.status}`);
+    else {
+        delete status.temp_gist_id;
+        delete status.temporary_raw_url;
+        delete status.created_at;
+        statusChanged = true;
+    }
 }
 
 const [currentScript, upstreamHTML] = await Promise.all([
@@ -154,7 +157,7 @@ if (baseChanged) console.log(`O userscript do repositório (${repoScript.name}) 
 
 if (upstreamHash === currentHash && !baseChanged) {
     if (statusChanged || status.upstream_hash !== upstreamHash || !status.status) {
-        status.status = status.temporary_raw_url ? "success" : "up-to-date";
+        status.status = status.install_url ? "success" : "up-to-date";
         status.checked_at = new Date().toISOString();
         status.upstream_hash = upstreamHash;
         fs.mkdirSync("status", { recursive: true });
@@ -170,32 +173,17 @@ if (upstreamHash === currentHash && !baseChanged) {
         files: { [GIST_FILE]: { content: updatedScript } }
     });
 
-    const temporary = await github("https://api.github.com/gists", "POST", {
-        description: `Instagram Unfollowers ${version} - instalação temporária (expira pelo limpador em 24h)`,
-        public: false,
-        files: { [GIST_FILE]: { content: updatedScript } }
-    });
-    const raw = temporary.files?.[GIST_FILE]?.raw_url;
-    if (!temporary.id || !raw) throw new Error("O GitHub não retornou os dados do Gist temporário.");
-    if (status.temp_gist_id && status.temp_gist_id !== temporary.id) {
-        const old = await fetch(`https://api.github.com/gists/${status.temp_gist_id}`, {
-            method: "DELETE",
-            headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${TOKEN}`, "X-GitHub-Api-Version": "2022-11-28" }
-        });
-        if (!old.ok && old.status !== 404) console.warn(`Não foi possível remover o Gist temporário anterior: HTTP ${old.status}`);
-    }
-
     const repo = process.env.GITHUB_REPOSITORY || "RudaGabriel/instagram-unfollowers";
     const statusUrl = `https://raw.githubusercontent.com/${repo}/main/${STATUS_FILE}`;
+    const now = new Date().toISOString();
     const newStatus = {
         status: "success",
         version,
         upstream_hash: upstreamHash,
-        temporary_raw_url: raw,
+        install_url: `https://github.com/${repo}/releases/download/v${version}/instagram-unfollowers.user.js`,
         permanent_raw_url: GIST_RAW,
-        temp_gist_id: temporary.id,
-        created_at: new Date().toISOString(),
-        checked_at: new Date().toISOString()
+        published_at: now,
+        checked_at: now
     };
     fs.mkdirSync("status", { recursive: true });
     fs.writeFileSync(STATUS_FILE, JSON.stringify(newStatus, null, 2) + "\n");
