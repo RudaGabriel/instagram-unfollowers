@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.5.6
+// @version      8.5.7
 // @description  Shows who doesn't follow you back on Instagram (InstagramUnfollowers)
 // @author       Ruda Gabriel
 // @license      MIT
@@ -13,7 +13,6 @@
 // @noframes     true
 // @grant        GM_xmlhttpRequest
 // @grant        GM_info
-// @grant        GM_openInTab
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_deleteValue
@@ -28,11 +27,10 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.5.6:
-// - Anti-ads: corrigido o feed em branco e a rolagem que voltava sozinha. A causa era a ancoragem de rolagem do navegador reagindo aos anúncios ocultos; ela é desativada no feed enquanto o Anti-ads está ligado.
-// - Anti-ads: anúncios passam a ser ocultados também por CSS, no instante em que aparecem (pelo link de anúncio do post), sem piscar; a detecção pelo rótulo "Patrocinado" continua como reforço.
-// - Anti-ads: o anúncio é recolhido em vez de removido do layout, para que o carregamento contínuo do feed continue funcionando.
-// - Removida a detecção de anúncios fora de <article>, que podia ocultar áreas inteiras do feed.
+// Changelog v8.5.7:
+// - Follow contínuo: as recargas automáticas da página (quando o Instagram não exibe a lista ou o botão) passam a ter limite de 3 a cada 10 minutos; acima disso, o follow contínuo é interrompido com um aviso, evitando recargas sem fim.
+// - Atualização automática: quando este navegador já bloqueou a execução direta nas últimas 24 horas, a nova tentativa é dispensada e o link de instalação é exibido de imediato.
+// - Removida a permissão GM_openInTab, que não era mais utilizada.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -181,13 +179,13 @@ let rgMainObs=null,rgCheckInterval=null,rgMutTimer=0,rgSelfLock=false,rgPendingS
 const gmGet=(k,d)=>{try{return typeof GM_getValue==="function"?GM_getValue(k,d):d}catch{return d}};
 const gmSet=(k,v)=>{try{if(typeof GM_setValue==="function") GM_setValue(k,v)}catch{}};
 const gmDel=k=>{try{if(typeof GM_deleteValue==="function") GM_deleteValue(k)}catch{}};
-const RG_GM_NAMES=["GM_xmlhttpRequest","GM_info","GM_openInTab","GM_getValue","GM_setValue","GM_deleteValue","GM_registerMenuCommand","GM_unregisterMenuCommand","GM_addValueChangeListener","GM_removeValueChangeListener","RG_HOSTED"];
+const RG_GM_NAMES=["GM_xmlhttpRequest","GM_info","GM_getValue","GM_setValue","GM_deleteValue","GM_registerMenuCommand","GM_unregisterMenuCommand","GM_addValueChangeListener","GM_removeValueChangeListener","RG_HOSTED"];
 // Executa um userscript completo (versão baixada) no mesmo contexto, com as APIs do gerenciador.
 const rgExecScript=(code,version)=>{
     const baseInfo=typeof GM_info==="object"&&GM_info?GM_info:{};
     const info={...baseInfo,script:{...(baseInfo.script||{}),version}};
     const fn=new Function(...RG_GM_NAMES,code);
-    fn(typeof GM_xmlhttpRequest==="function"?GM_xmlhttpRequest:undefined,info,typeof GM_openInTab==="function"?GM_openInTab:undefined,typeof GM_getValue==="function"?GM_getValue:undefined,typeof GM_setValue==="function"?GM_setValue:undefined,typeof GM_deleteValue==="function"?GM_deleteValue:undefined,typeof GM_registerMenuCommand==="function"?GM_registerMenuCommand:undefined,typeof GM_unregisterMenuCommand==="function"?GM_unregisterMenuCommand:undefined,typeof GM_addValueChangeListener==="function"?GM_addValueChangeListener:undefined,typeof GM_removeValueChangeListener==="function"?GM_removeValueChangeListener:undefined,true);
+    fn(typeof GM_xmlhttpRequest==="function"?GM_xmlhttpRequest:undefined,info,typeof GM_getValue==="function"?GM_getValue:undefined,typeof GM_setValue==="function"?GM_setValue:undefined,typeof GM_deleteValue==="function"?GM_deleteValue:undefined,typeof GM_registerMenuCommand==="function"?GM_registerMenuCommand:undefined,typeof GM_unregisterMenuCommand==="function"?GM_unregisterMenuCommand:undefined,typeof GM_addValueChangeListener==="function"?GM_addValueChangeListener:undefined,typeof GM_removeValueChangeListener==="function"?GM_removeValueChangeListener:undefined,true);
 };
 // Valida o texto de uma versão nova: cabeçalho, versão maior, GETFL() com código e sintaxe.
 const rgValidateScript=(text,expectedVersion)=>{
@@ -200,6 +198,8 @@ const rgValidateScript=(text,expectedVersion)=>{
     if(compareVersion(version,VERSION)<=0) return {ok:false,err:"not-newer"};
     const block=t.match(/function GETFL\s*\(\s*\)\s*\{\s*([\s\S]*?)\n\};(?=\s*\nlet Working)/);
     if(!block||!block[1].trim()) return {ok:false,err:"bundle"};
+    const blk=gmGet(RG_BLOCK_KEY,null);
+    if(blk&&Date.now()-(blk.at||0)<86400000) return {ok:false,err:"blocked",detail:"bloqueio registrado nas últimas 24 horas"};
     try{new Function(...RG_GM_NAMES,t)}catch(e){
         const msg=String(e&&e.message||e);
         const csp=(e&&e.name==="EvalError")||/unsafe-eval|content security|refused to evaluate|not allowed/i.test(msg);
@@ -679,6 +679,25 @@ const rgFollowWait=()=>{
     return null;
 };
 let rgFollowNoticeAt=0;
+const RG_FOLLOW_RELOADS="__rg_follow_reloads__";
+const rgFollowReload=()=>{
+    let arr=[];
+    try{arr=JSON.parse(localStorage.getItem(RG_FOLLOW_RELOADS)||"[]");}catch{arr=[];}
+    if(!Array.isArray(arr)) arr=[];
+    const now=Date.now();
+    arr=arr.filter(t=>typeof t==="number"&&now-t<600000);
+    if(arr.length>=3){
+        try{localStorage.removeItem(RG_FOLLOW_RELOADS);}catch{}
+        stopFollowLoop(true);
+        showNeonAlert(ptBr
+            ?"O follow contínuo foi interrompido porque a página precisou ser recarregada várias vezes seguidas sem exibir a lista de sugestões.<br>Verifique se a página /explore/people/ carrega normalmente e ative o follow contínuo novamente."
+            :"Continuous follow was stopped because the page had to be reloaded several times in a row without showing the suggestions list.<br>Check that /explore/people/ loads normally and enable continuous follow again.",{variant:"warn"});
+        return;
+    }
+    arr.push(now);
+    try{localStorage.setItem(RG_FOLLOW_RELOADS,JSON.stringify(arr));}catch{}
+    window.location.reload();
+};
 const startFollowLoop=()=>{
     if(!inExplorePeople()) return;
     if(localStorage.getItem(LS.seguir)!=="sim") return;
@@ -717,7 +736,7 @@ const startFollowLoop=()=>{
         const primeiro=Array.from(spans).find(span=>{const t=span.textContent.trim();return t&&(!urlpessoa||!urlpessoa.includes(t));});
         const nome=(primeiro?.textContent||"").trim()||(ptBr?"(sem nome)":"(no name)");
         const buttonDiv=parentDiv?.parentElement?.parentElement?.parentElement?.parentElement?.parentElement?.parentElement?.querySelector("button div[dir='auto']");
-        if(!buttonDiv) return window.location.reload();
+        if(!buttonDiv) return rgFollowReload();
         if(initialButtonText===undefined) initialButtonText=buttonDiv.textContent;
         if(dialogoComOk){findLastOffsetParent(img)?.remove();okButton?.click();}
         if(buttonDiv.textContent!==initialButtonText){
@@ -749,7 +768,7 @@ const startFollowLoop=()=>{
             if(rgFollowWait()){semImg=0;return;}
             const img=document.querySelector('main img[src*="fna.fbcdn.net/v/"], main img[src*=".cdninstagram.com/v/"]');
             if(img){semImg=0;return;}
-            if(++semImg>=15) window.location.reload();
+            if(++semImg>=15){semImg=0;rgFollowReload();}
         },1000);
     }
     if(!Working) Working=setInterval(tick,(rgSettings().followMin*60000));
