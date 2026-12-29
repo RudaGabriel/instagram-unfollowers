@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.4.9
+// @version      8.5.0
 // @description  Shows who doesn't follow you back on Instagram (InstagramUnfollowers)
 // @author       Ruda Gabriel
 // @license      MIT
@@ -17,6 +17,8 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_deleteValue
+// @grant        GM_registerMenuCommand
+// @grant        GM_unregisterMenuCommand
 // @connect      gist.github.com
 // @connect      gist.githubusercontent.com
 // @connect      raw.githubusercontent.com
@@ -24,14 +26,18 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.4.9:
-// - Painel minimizado mostra só os botões de verificar atualização e de restaurar; o ícone do painel fica oculto.
+// Changelog v8.5.0:
+// - Atualização automática: quando sai versão nova, o script baixa, confere e passa a rodar a versão nova na hora, sem abrir aba, sem recarregar a página e sem link de instalar.
+// - A versão baixada fica guardada e continua valendo nas próximas visitas até o Tampermonkey instalar a mesma versão.
+// - Menu do Tampermonkey com "Restaurar painel", que traz o painel de volta à posição padrão e aberto.
+// - Idioma automático: qualquer português (pt-BR, pt-PT etc.) usa português do Brasil; os demais idiomas usam inglês dos EUA.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
 let Working=null,observer=null,initialButtonText,macro=null,rgScanObs=null,rgEnsuring=false,rgStatusLock=0,rgStatusMsg="",rgStatusTimer=null,panelApi=null,rgScanRunning=false,rgUpdLock=0,rgUpdLast=null,rgUpdBtn=null,rgUpdIcon=null;
-const idioma=(navigator.languages&&navigator.languages[0])||navigator.language||"";
-const ptBr=idioma.toLowerCase().startsWith("pt-br");
+const idioma=String((navigator.languages&&navigator.languages[0])||navigator.language||"en-US");
+// Qualquer variante de português (pt, pt-BR, pt-PT...) usa pt-BR; o resto usa en-US.
+const ptBr=/^pt(?:[-_]|$)/i.test(idioma);
 // Inicializa rgStatusMsg com o idioma correto (ptBr definido antes do let acima)
 rgStatusMsg=ptBr?"Pronto":"Ready";
 const rgEsc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -115,50 +121,8 @@ const readUpstreamStatus=cb=>{
     }
     fetch(url,{cache:"no-store"}).then(r=>{if(!r.ok) throw new Error("http-"+r.status);return r.text()}).then(t=>{const o=parse(t);cb(o,o?"":"parse")}).catch(()=>cb(null,"network"));
 };
-const RG_HOT_KEY="rg_hot_bundle";
-const rgGetHot=()=>{
-    try{
-        const o=typeof GM_getValue==="function"?GM_getValue(RG_HOT_KEY,null):null;
-        return o&&typeof o.code==="string"&&rgValidHash(o.hash)&&hashUpstreamCode(o.code)===o.hash?o:null;
-    }catch{return null}
-};
-const rgSetHot=o=>{try{if(typeof GM_setValue==="function") GM_setValue(RG_HOT_KEY,o)}catch{}};
-const rgClearHot=()=>{try{if(typeof GM_deleteValue==="function") GM_deleteValue(RG_HOT_KEY)}catch{}};
-// Código do projeto em uso: o baixado pelo painel (se for diferente do instalado) ou o instalado.
-const getActiveUpstreamCode=()=>{
-    const inst=getLocalUpstreamCode();
-    const instHash=inst?hashUpstreamCode(inst):"";
-    const hot=rgGetHot();
-    if(!hot) return inst;
-    const known=getUpstreamState().remoteHash;
-    if(hot.hash===instHash||(instHash&&instHash===known)){rgClearHot();return inst;}
-    return hot.code;
-};
-const rgRunBundle=()=>{
-    const inst=getLocalUpstreamCode();
-    const code=getActiveUpstreamCode();
-    if(code&&code!==inst){
-        try{(new Function(code))();return;}
-        catch(e){console.error("[RG Tools] código baixado falhou; usando o instalado.",e);rgClearHot();}
-    }
-    GETFL();
-};
-// Baixa o código do projeto do Gist, confere a identificação e guarda para uso imediato.
-const rgHotUpdate=async expectedHash=>{
-    const r=await rgRequest({method:"GET",url:GIST_RAW+(GIST_RAW.includes("?")?"&":"?")+"rg_hot="+Date.now(),timeout:30000});
-    if(!r.ok) return "unavailable";
-    const m=r.responseText.match(/function GETFL\s*\(\s*\)\s*\{\s*([\s\S]*?)\n\};(?=\s*\nlet Working)/);
-    const code=m?m[1].trim():"";
-    if(!code||hashUpstreamCode(code)!==expectedHash) return "unavailable";
-    try{new Function(code)}catch(e){return "blocked"}
-    rgSetHot({hash:expectedHash,code,at:Date.now()});
-    return "ok";
-};
-const rgHotApplied=()=>{
-    showCascadeAlert(ptBr?"Código do projeto atualizado aqui mesmo, sem reinstalar.<br>Já vale no próximo <b>Detectar Unfollowers</b>.":"Project code updated in place, no reinstall needed.<br>It applies on the next <b>Detect Unfollowers</b>.","success");
-    msgStatus(ptBr?"Código atualizado":"Code updated",4000);
-    panelApi?.sync?.();
-};
+const getActiveUpstreamCode=getLocalUpstreamCode;
+const rgRunBundle=()=>GETFL();
 const checkUpstreamUpdates=(silent=true)=>{
     if(rgUpstreamLock) return;
     rgUpstreamLock=true;
@@ -171,99 +135,120 @@ const checkUpstreamUpdates=(silent=true)=>{
             panelApi?.sync?.();
             return;
         }
-        const inst=getLocalUpstreamCode();
-        if(inst&&hashUpstreamCode(inst)===remoteHash) rgClearHot();
-        const local=getActiveUpstreamCode();
+        const local=getLocalUpstreamCode();
         const localHash=local?hashUpstreamCode(local):"";
-        const localLabel=localHash||(ptBr?"vazio":"empty");
         const available=localHash!==remoteHash;
-        const previous=getUpstreamState();
         setUpstreamState({at:Date.now(),localHash,remoteHash,available,err:""});
         if(available){
-            if(previous.remoteHash!==remoteHash||!silent){
-                setUpstreamState({at:Date.now(),localHash,remoteHash,available,err:"",promptedHash:remoteHash});
-                showNeonAlert(ptBr?`Uma atualização do projeto InstagramUnfollowers foi detectada.<br><br>Código instalado: <b>${localLabel}</b><br>Código publicado: <b>${remoteHash}</b><br><br>Deseja montar seu userscript com o novo código, preservando suas personalizações?`:`An update to the InstagramUnfollowers project was detected.<br><br>Installed code: <b>${localLabel}</b><br>Published code: <b>${remoteHash}</b><br><br>Build your userscript with the new code while preserving your customizations?`,{variant:"update",confirm:ptBr?"Atualizar meu script":"Update my script",cancel:ptBr?"Depois":"Later"},accepted=>{if(accepted) buildAndPublishUpstreamUpdate(remoteHash)});
-            }else if(!silent){
-                showCascadeAlert(ptBr?`A atualização do projeto já foi detectada.<br>Código publicado: ${remoteHash}`:`The project update was already detected.<br>Published code: ${remoteHash}`,"warn");
-            }
+            // Se a versão completa já foi publicada, a checagem de versão atualiza sozinha.
+            if(status.version&&compareVersion(String(status.version),VERSION)>0) checkUpdates(true);
+            else if(!silent) showCascadeAlert(ptBr?"O projeto publicou código novo e a versão atualizada está sendo preparada.<br>O script se atualiza sozinho assim que ela estiver pronta.":"The project published new code and the updated version is being prepared.<br>The script will update itself as soon as it's ready.","info");
         }else if(!silent){
-            showCascadeAlert(ptBr?`Seu código corresponde ao projeto publicado.<br>Identificador: ${localLabel}`:`Your code matches the published project.<br>Identifier: ${localLabel}`,"success");
+            showCascadeAlert(ptBr?"O código do projeto está em dia.":"The project code is up to date.","success");
         }
         panelApi?.sync?.();
     });
 };
 
-const GH_ACTIONS_RUN_URL=`https://github.com/${RG_REPO}/actions/workflows/sync-upstream.yml`;
-let rgPublishLock=false;
 const rgRequest=options=>new Promise(resolve=>{
     GM_xmlhttpRequest({...options,onload:r=>resolve({ok:r.status>=200&&r.status<300,status:r.status,response:r.response,responseText:String(r.responseText||""),headers:String(r.responseHeaders||"")}),onerror:()=>resolve({ok:false,status:0,response:null,responseText:"",headers:""}),ontimeout:()=>resolve({ok:false,status:0,response:null,responseText:"",headers:""})});
 });
-const openUpdatedUserscript=(url,label)=>{
-    if(!/^https:\/\//i.test(url)) return false;
-    if(typeof GM_openInTab==="function") GM_openInTab(url,{active:false,insert:true,setParent:true});
-    else window.open(url,"_blank","noopener");
-    showCascadeAlert(ptBr?`Nova versão pronta (${label}).<br>O instalador do Tampermonkey abriu em segundo plano; confirme a instalação quando puder.`:`New version ready (${label}).<br>The Tampermonkey installer opened in the background; confirm the install when you can.`,"update");
-    return true;
+// ---------- Autoatualização sem aba ----------
+const RG_SELF_KEY="rg_self_script";
+const RG_JUST_KEY="rg_just_updated";
+const RG_HOSTED_FLAG=typeof RG_HOSTED!=="undefined"&&RG_HOSTED===true;
+const RG_INSTANCE=`${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const rgAlive=()=>globalThis.__rgActiveInstance===RG_INSTANCE;
+let rgMainObs=null,rgCheckInterval=null,rgMutTimer=0,rgSelfLock=false,rgPendingSelf=null,rgMenuId=null;
+const gmGet=(k,d)=>{try{return typeof GM_getValue==="function"?GM_getValue(k,d):d}catch{return d}};
+const gmSet=(k,v)=>{try{if(typeof GM_setValue==="function") GM_setValue(k,v)}catch{}};
+const gmDel=k=>{try{if(typeof GM_deleteValue==="function") GM_deleteValue(k)}catch{}};
+const RG_GM_NAMES=["GM_xmlhttpRequest","GM_info","GM_openInTab","GM_getValue","GM_setValue","GM_deleteValue","GM_registerMenuCommand","GM_unregisterMenuCommand","RG_HOSTED"];
+// Executa um userscript completo (versão baixada) no mesmo contexto, com as APIs do gerenciador.
+const rgExecScript=(code,version)=>{
+    const baseInfo=typeof GM_info==="object"&&GM_info?GM_info:{};
+    const info={...baseInfo,script:{...(baseInfo.script||{}),version}};
+    const fn=new Function(...RG_GM_NAMES,code);
+    fn(typeof GM_xmlhttpRequest==="function"?GM_xmlhttpRequest:undefined,info,typeof GM_openInTab==="function"?GM_openInTab:undefined,typeof GM_getValue==="function"?GM_getValue:undefined,typeof GM_setValue==="function"?GM_setValue:undefined,typeof GM_deleteValue==="function"?GM_deleteValue:undefined,typeof GM_registerMenuCommand==="function"?GM_registerMenuCommand:undefined,typeof GM_unregisterMenuCommand==="function"?GM_unregisterMenuCommand:undefined,true);
 };
-const fallbackGitHubActions=async expectedHash=>{
-    const configured=/^[\w.-]+\/[\w.-]+$/.test(RG_REPO);
-    if(!configured){
-        showCascadeAlert(ptBr?"A atualização via GitHub Actions ainda não está configurada.":"The GitHub Actions update is not configured.","error");
-        return;
-    }
-    const readStatus=async()=>{
-        const r=await rgRequest({method:"GET",url:GH_ACTIONS_STATUS_URL+(GH_ACTIONS_STATUS_URL.includes("?")?"&":"?")+"t="+Date.now(),responseType:"json",timeout:20000});
-        return r.ok&&r.response&&typeof r.response==="object"?r.response:null;
-    };
-    const openFromStatus=status=>{
-        if(!status||status.upstream_hash!==expectedHash) return false;
-        const url=[status.install_url,status.permanent_raw_url].find(u=>typeof u==="string"&&/^https:\/\/(github\.com|gist\.githubusercontent\.com)\//.test(u));
-        return url?openUpdatedUserscript(url,url===status.install_url?"release":"Gist"):false;
-    };
-    const openFromMainGist=async()=>{
-        const r=await rgRequest({method:"GET",url:GIST_RAW+(GIST_RAW.includes("?")?"&":"?")+"rg_fallback="+Date.now(),timeout:20000});
-        if(!r.ok) return false;
-        const block=r.responseText.match(/function GETFL\s*\(\s*\)\s*\{\s*([\s\S]*?)\n\};(?=\s*\nlet Working)/);
-        const version=r.responseText.match(/^\/\/ @version\s+([^\r\n]+)/m);
-        if(!block||!version||hashUpstreamCode(block[1].trim())!==expectedHash||compareVersion(version[1].trim(),VERSION)<=0) return false;
-        return openUpdatedUserscript(GIST_RAW,"Gist principal");
-    };
-    const tryApply=async status=>{
-        const hot=await rgHotUpdate(expectedHash);
-        if(hot==="ok"){rgHotApplied();return true;}
-        return openFromStatus(status)||await openFromMainGist();
-    };
-    if(await tryApply(await readStatus())) return;
-    showNeonAlert(ptBr?`A atualização ainda não foi publicada no Gist.<br><br>Ela é montada pelo GitHub Actions. Na aba que será aberta, entre em <b>Actions</b> e clique em <b>Run workflow</b>. O token fica somente nos Secrets do GitHub; o userscript não recebe nem envia esse segredo.<br><br>Depois, esta página verificará o resultado automaticamente por até 10 minutos.`:`The update has not been published to the Gist yet.<br><br>It is built by GitHub Actions. In the tab that opens, go to <b>Actions</b> and click <b>Run workflow</b>. The token stays in GitHub Secrets; the userscript never receives or sends it.<br><br>This page will check for the result automatically for up to 10 minutes.`,{variant:"info",confirm:ptBr?"Abrir GitHub Actions":"Open GitHub Actions",cancel:ptBr?"Cancelar":"Cancel"},accepted=>{
-        if(!accepted) return;
-        if(typeof GM_openInTab==="function") GM_openInTab(GH_ACTIONS_RUN_URL,{active:true,insert:true});
-        else window.open(GH_ACTIONS_RUN_URL,"_blank","noopener");
-        const started=Date.now();
-        const poll=async()=>{
-            const status=await readStatus();
-            if(await tryApply(status)) return;
-            if(Date.now()-started>=10*60*1000){
-                showCascadeAlert(ptBr?"Ainda não recebi o resultado do GitHub Actions. Confira se o workflow foi executado e se o GIST_TOKEN está configurado.":"I haven't received the GitHub Actions result. Check that the workflow ran and GIST_TOKEN is configured.","warn");
-                return;
-            }
-            setTimeout(poll,12000);
-        };
-        setTimeout(poll,10000);
-    });
+// Valida o texto de uma versão nova: cabeçalho, versão maior, GETFL() com código e sintaxe.
+const rgValidateScript=(text,expectedVersion)=>{
+    const t=String(text||"").replace(/^\uFEFF/,"");
+    if(!t.startsWith("// ==UserScript==")) return {ok:false,err:"header"};
+    const vm=t.match(/^\/\/ @version\s+([0-9]+(?:\.[0-9]+)*)\s*$/m);
+    if(!vm) return {ok:false,err:"version"};
+    const version=vm[1];
+    if(expectedVersion&&version!==expectedVersion) return {ok:false,err:"version-mismatch"};
+    if(compareVersion(version,VERSION)<=0) return {ok:false,err:"not-newer"};
+    const block=t.match(/function GETFL\s*\(\s*\)\s*\{\s*([\s\S]*?)\n\};(?=\s*\nlet Working)/);
+    if(!block||!block[1].trim()) return {ok:false,err:"bundle"};
+    try{new Function(...RG_GM_NAMES,t)}catch(e){return {ok:false,err:"blocked"}}
+    return {ok:true,version,code:t};
 };
-const buildAndPublishUpstreamUpdate=async expectedHash=>{
-    if(rgPublishLock) return;
-    rgPublishLock=true;
-    msgStatus(ptBr?"Preparando atualização...":"Preparing update...");
-    const release=()=>{rgPublishLock=false;panelApi?.sync?.()};
-    const status=await new Promise(r=>readUpstreamStatus(o=>r(o)));
-    if(!status||status.upstream_hash!==expectedHash){
-        release();
-        showCascadeAlert(ptBr?"O código do projeto mudou durante a preparação. Verifique novamente.":"The project code changed while preparing. Check again.","error");
-        return;
+// Encerra esta instância: tira o painel e os elementos, para observadores e timers.
+const rgTeardown=()=>{
+    if(globalThis.__rgActiveInstance===RG_INSTANCE) globalThis.__rgActiveInstance=null;
+    try{rgMainObs?.disconnect()}catch{}
+    try{rgScanObs?.disconnect()}catch{}
+    try{rgAdsObs?.disconnect()}catch{}
+    rgMainObs=null;rgScanObs=null;rgAdsObs=null;
+    [Working,observer,macro,rgCheckInterval].forEach(id=>{if(id) clearInterval(id)});
+    Working=null;observer=null;macro=null;rgCheckInterval=null;
+    if(rgMutTimer){clearTimeout(rgMutTimer);rgMutTimer=0;}
+    if(rgStatusTimer){clearTimeout(rgStatusTimer);rgStatusTimer=null;}
+    ["#rg-floating-panel","#rg-style","#rg-toasts",".scrollRGup",".rg-modal-overlay"].forEach(sel=>document.querySelectorAll(sel).forEach(el=>el.remove()));
+    panelApi=null;
+    if(rgMenuId!=null&&typeof GM_unregisterMenuCommand==="function"){try{GM_unregisterMenuCommand(rgMenuId)}catch{}}
+    rgMenuId=null;
+};
+const rgIsBusy=()=>!!macro||!!document.querySelector(".rg-modal-overlay");
+// Troca o script em execução pela versão guardada, na hora.
+const rgApplyNow=stored=>{
+    if(!stored||!rgAlive()) return false;
+    if(rgIsBusy()){rgPendingSelf=stored;return false;}
+    rgPendingSelf=null;
+    gmSet(RG_JUST_KEY,{from:VERSION,to:stored.version,at:Date.now()});
+    rgTeardown();
+    try{rgExecScript(stored.code,stored.version);return true;}
+    catch(e){
+        console.error("[RG Tools] a versão nova falhou ao iniciar; voltando para a atual.",e);
+        gmDel(RG_SELF_KEY);gmDel(RG_JUST_KEY);
+        rgInit();
+        showCascadeAlert(ptBr?"A versão nova não iniciou e foi descartada. Continuo na versão atual.":"The new version failed to start and was discarded. Staying on the current version.","error");
+        return false;
     }
-    release();
-    await fallbackGitHubActions(expectedHash);
+};
+// Recebe o texto da versão nova (já baixado), guarda e aplica.
+const rgSelfUpdate=(text,remoteVersion,silent)=>{
+    if(rgSelfLock) return;
+    rgSelfLock=true;
+    try{
+        const v=rgValidateScript(text,remoteVersion);
+        if(!v.ok){
+            if(v.err!=="not-newer"&&!silent) showCascadeAlert(ptBr?"Encontrei uma versão nova, mas não consegui aplicá-la automaticamente agora.":"Found a new version but couldn't apply it automatically right now.","warn");
+            return;
+        }
+        const stored={version:v.version,code:v.code,hash:hashUpstreamCode(v.code),at:Date.now()};
+        gmSet(RG_SELF_KEY,stored);
+        if(!rgApplyNow(stored)&&rgPendingSelf) msgStatus(ptBr?"Atualização pronta; aplico quando terminar a tarefa atual.":"Update ready; applying when the current task ends.",5000);
+    }finally{rgSelfLock=false;}
+};
+// Na inicialização: se houver versão baixada mais nova que esta, roda ela no lugar.
+const rgBootStored=()=>{
+    try{
+        const s=gmGet(RG_SELF_KEY,null);
+        if(!s||typeof s.code!=="string"||typeof s.version!=="string") return false;
+        if(hashUpstreamCode(s.code)!==s.hash){gmDel(RG_SELF_KEY);return false;}
+        const c=compareVersion(s.version,VERSION);
+        if(c<0||(c===0&&!RG_HOSTED_FLAG)){gmDel(RG_SELF_KEY);return false;}
+        if(c===0) return false;
+        rgExecScript(s.code,s.version);
+        return true;
+    }catch(e){
+        console.error("[RG Tools] versão baixada inválida; usando a instalada.",e);
+        gmDel(RG_SELF_KEY);
+        return false;
+    }
 };
 const css=`
 #rg-floating-panel,#rg-toasts,.rg-modal-overlay,.scrollRGup{--rg-a1:#6366f1;--rg-a2:#8b5cf6;--rg-bg:rgba(17,17,23,.9);--rg-card:rgba(255,255,255,.035);--rg-line:rgba(255,255,255,.08);--rg-line2:rgba(255,255,255,.14);--rg-text:#ececf1;--rg-muted:#9a9aa8;--rg-font:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
@@ -408,7 +393,9 @@ function esperaGatilho() {
     const selFim = ".p-medium.clr-green";
     (async () => {
         for (;;) {
+            if (!rgAlive()) return;
             await wwm(selCont);
+            if (!rgAlive()) return;
             const cont = document.querySelector(selCont);
             if (!cont) continue;
             await new Promise(done => {
@@ -701,25 +688,21 @@ const checkUpdates=(silent=false)=>{
     if(now<rgUpdLock) return;
     rgUpdLock=now+1500;
     setUpdSpin(true);
+    let text="";
     const done=(ok,remote,err)=>{
         rgUpdLock=0;
         setUpdSpin(false);
         rgUpdLast={ok:!!ok,remote:remote||"",at:Date.now(),err:err||""};
         setUpdLast(rgUpdLast);
         panelApi?.sync?.();
-        if(silent){
-            // Checagem silenciosa: notifica APENAS se houver nova versão disponível
-            if(!err&&remote){
-                const cmpSilent=compareVersion(remote,VERSION);
-                if(cmpSilent>0) showCascadeAlert(ptBr?`Atualização disponível!<br>Local: ${VERSION}<br>Remota: ${remote}<br>${GIST_RAW}`:`Update available!<br>Local: ${VERSION}<br>Remote: ${remote}<br>${GIST_RAW}`,"update");
-            }
+        if(!err&&remote&&compareVersion(remote,VERSION)>0){
+            rgSelfUpdate(text,remote,silent);
             return;
         }
+        if(silent) return;
         if(err) return showCascadeAlert(ptBr?"Erro ao verificar atualização.":"Error while checking updates.","error");
-        if(!remote) return showCascadeAlert(ptBr?"Não consegui detectar @version no Gist.":"Couldn't detect @version in the Gist.","error");
-        const cmp=compareVersion(remote,VERSION);
-        if(cmp>0) showCascadeAlert(ptBr?`Atualização disponível!<br>Local: ${VERSION}<br>Remota: ${remote}<br>${GIST_RAW}`:`Update available!<br>Local: ${VERSION}<br>Remote: ${remote}<br>${GIST_RAW}`,"update");
-        else showCascadeAlert(ptBr?`Você já está na última versão.<br>Local/Remota: ${VERSION}`:`You're already on the latest version.<br>Local/Remote: ${VERSION}`,"success");
+        if(!remote) return showCascadeAlert(ptBr?"Não consegui ler a versão publicada.":"Couldn't read the published version.","error");
+        showCascadeAlert(ptBr?`Você já está na última versão.<br>Versão: ${VERSION}`:`You're already on the latest version.<br>Version: ${VERSION}`,"success");
     };
     if(typeof GM_xmlhttpRequest==="function"){
         GM_xmlhttpRequest({
@@ -729,7 +712,8 @@ const checkUpdates=(silent=false)=>{
             onload:r=>{
                 if(r.status<200||r.status>=300) return done(false,"","http-"+r.status);
                 const txt=String(r.responseText||"");
-                const m=txt.match(/@version\s+([0-9]+(?:\.[0-9]+)*)/i);
+                text=txt;
+                const m=txt.match(/^\/\/ @version\s+([0-9]+(?:\.[0-9]+)*)/m);
                 done(true,m?m[1]:"",null);
             },
             onerror:()=>done(false,"","net"),
@@ -738,7 +722,8 @@ const checkUpdates=(silent=false)=>{
         return;
     }
     fetch(GIST_RAW+(GIST_RAW.includes("?")?"&":"?")+"t="+now,{cache:"no-store"}).then(r=>{if(!r.ok) throw new Error("http-"+r.status);return r.text()}).then(txt=>{
-        const m=String(txt||"").match(/@version\s+([0-9]+(?:\.[0-9]+)*)/i);
+        text=String(txt||"");
+        const m=text.match(/^\/\/ @version\s+([0-9]+(?:\.[0-9]+)*)/m);
         done(true,m?m[1]:"",null);
     }).catch(()=>done(false,"","net"));
 };
@@ -830,7 +815,7 @@ const toggleAntiAds=()=>{
     panelApi?.sync?.();
 };
 const ensureApp=()=>{
-    if(rgEnsuring) return;
+    if(rgEnsuring||!rgAlive()) return;
     rgEnsuring=true;
     requestAnimationFrame(()=>{
         ensureStyle();
@@ -949,12 +934,11 @@ const buildPanel=()=>{
             else if(u.remote){
                 const cmp=compareVersion(u.remote,VERSION);
                 if(cmp>0){
-                    const aTxt=ptBr?"Atualizar":"Update";
-                    updStateEl.innerHTML=ptBr
-                        ?`Nova ${u.remote} (${fmtDT(u.at)}) <a href="${GIST_RAW}" target="_blank" class="rg-link" rel="noopener noreferrer">${aTxt}</a>`
-                        :`New ${u.remote} (${fmtDT(u.at)}) <a href="${GIST_RAW}" target="_blank" class="rg-link" rel="noopener noreferrer">${aTxt}</a>`;
+                    updStateEl.textContent=rgPendingSelf
+                        ?(ptBr?`Versão ${u.remote} pronta; aplica ao terminar a tarefa`:`Version ${u.remote} ready; applies when the task ends`)
+                        :(ptBr?`Atualizando para ${u.remote}...`:`Updating to ${u.remote}...`);
                 }else{
-                    updStateEl.textContent=ptBr?`Ok (${fmtDT(u.at)})`:`Ok (${fmtDT(u.at)})`;
+                    updStateEl.textContent=ptBr?`Em dia · v${VERSION} (${fmtDT(u.at)})`:`Up to date · v${VERSION} (${fmtDT(u.at)})`;
                 }
             }else updStateEl.textContent=ptBr?`Sem versão (${fmtDT(u.at)})`:`No version (${fmtDT(u.at)})`;
         }
@@ -1105,37 +1089,58 @@ const buildPanel=()=>{
     rgUpdLast=getUpdLast();
     return {sync,setDetectDisabled};
 };
-ensureApp();
-esperaGatilho();
-let rgMutTimer=0;
-new MutationObserver(()=>{
-    if(rgMutTimer) return;
-    rgMutTimer=setTimeout(()=>{
-        rgMutTimer=0;
-        if(document.body&&!document.getElementById("rg-floating-panel")) ensureApp();
-        ensureZoom();
-    },400);
-}).observe(document,{childList:true,subtree:true});
-// Verifica o Gist do userscript e o código publicado do projeto original a cada 1 hora.
-// A comparação do projeto é feita pelo conteúdo integral do bundle, mesmo sem mudança de versão.
-(()=>{
+// Traz o painel de volta: posição padrão, aberto e visível.
+const rgRestorePanel=()=>{
+    if(!rgAlive()) return;
+    try{localStorage.setItem(LS.panelPos,JSON.stringify({x:24,y:90}));localStorage.setItem(LS.panelMin,"false")}catch{}
+    document.getElementById("rg-floating-panel")?.remove();
+    panelApi=null;
+    ensureApp();
+    setTimeout(()=>{if(rgAlive()) msgStatus(ptBr?"Painel restaurado":"Panel restored",3000)},250);
+};
+function rgInit(){
+    globalThis.__rgActiveInstance=RG_INSTANCE;
+    if(typeof GM_registerMenuCommand==="function"){
+        try{rgMenuId=GM_registerMenuCommand(ptBr?"Restaurar painel":"Restore panel",rgRestorePanel);}catch(e){rgMenuId=null}
+    }
+    gmDel("rg_hot_bundle");
+    ensureApp();
+    esperaGatilho();
+    rgMainObs=new MutationObserver(()=>{
+        if(!rgAlive()||rgMutTimer) return;
+        rgMutTimer=setTimeout(()=>{
+            rgMutTimer=0;
+            if(!rgAlive()) return;
+            if(document.body&&!document.getElementById("rg-floating-panel")) ensureApp();
+            ensureZoom();
+            if(rgPendingSelf&&!rgIsBusy()) rgApplyNow(rgPendingSelf);
+        },400);
+    });
+    rgMainObs.observe(document,{childList:true,subtree:true});
+    // Verifica atualizações de hora em hora (a primeira, 5s depois de abrir).
     const UPD_INTERVAL=60*60*1000;
     const checkSilentIfDue=()=>{
+        if(!rgAlive()) return;
         const now=Date.now();
         const last=getUpdLast();
-        if(now-(last?.at||0)>=UPD_INTERVAL) checkUpdates(true);
+        if(now-(last?.at||0)>=UPD_INTERVAL||(last?.remote&&compareVersion(last.remote,VERSION)>0)) checkUpdates(true);
         const upstream=getUpstreamState();
         if(now-(upstream?.at||0)>=UPD_INTERVAL) checkUpstreamUpdates(true);
     };
     setTimeout(checkSilentIfDue,5000);
-    setInterval(checkSilentIfDue,UPD_INTERVAL);
-})();
-if(localStorage.getItem(LS.seguir)==="sim"&&inExplorePeople()){
-    waitForElement('main img[src*="fna.fbcdn.net/v/"], main img[src*=".cdninstagram.com/v/"]',120000).then(img=>{
-        if(!img) return;
-        if(localStorage.getItem(LS.seguir)!=="sim") return;
-        // startFollowLoop já exibe o alerta com o aviso do intervalo de 1 minuto
-        startFollowLoop();
-        panelApi?.sync?.();
-    });
+    rgCheckInterval=setInterval(checkSilentIfDue,UPD_INTERVAL);
+    const just=gmGet(RG_JUST_KEY,null);
+    if(just&&just.to===VERSION){
+        gmDel(RG_JUST_KEY);
+        setTimeout(()=>{if(rgAlive()) showCascadeAlert(ptBr?`Script atualizado sozinho para a versão <b>${rgEsc(VERSION)}</b>.<br>As mudanças já estão valendo.`:`Script updated itself to version <b>${rgEsc(VERSION)}</b>.<br>The changes are already live.`,"success")},300);
+    }
+    if(localStorage.getItem(LS.seguir)==="sim"&&inExplorePeople()){
+        waitForElement('main img[src*="fna.fbcdn.net/v/"], main img[src*=".cdninstagram.com/v/"]',120000).then(img=>{
+            if(!img||!rgAlive()) return;
+            if(localStorage.getItem(LS.seguir)!=="sim") return;
+            startFollowLoop();
+            panelApi?.sync?.();
+        });
+    }
 }
+if(!rgBootStored()) rgInit();

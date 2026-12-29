@@ -16,15 +16,14 @@ Existe um único release, chamado `latest`, cujo arquivo é substituído a cada 
 
 As duas coisas passam pelo workflow **Sync Instagram Unfollowers upstream**: ele usa o `.user.js` do repositório como base, coloca o código atual do projeto na `GETFL()`, atualiza o Gist permanente (de onde o Tampermonkey puxa a atualização automática) e cria o release. Não é preciso colar nada no Gist à mão.
 
-## O que o userscript v8.4.9 faz
+## O que o userscript v8.5.0 faz
 
-1. Compara o bundle local com o código publicado do projeto, lendo o `status/latest.json` que a Action mantém. Uma `GETFL()` vazia conta como atualização disponível.
-2. Quando há mudança, pede confirmação antes de buscar a nova versão.
-3. Se a GitHub Action já publicou o código novo, o painel baixa esse código do Gist, confere a identificação e passa a usá-lo na hora, sem abrir aba nem reinstalar. Se o navegador não permitir, abre o instalador do release em segundo plano.
-4. Se ainda não publicou, abre a GitHub Action para execução manual. A Action usa `GIST_TOKEN` armazenado em GitHub Secrets, troca só a `function GETFL()`, atualiza o Gist permanente, cria o release e publica o link de instalação em `status/latest.json`.
-5. O userscript acompanha o status por até 10 minutos e abre o instalador quando a Action conclui.
-
-Os links do Gist terminam em `.user.js`, que é o formato que o Tampermonkey reconhece para abrir o instalador. Por isso Pawste e paste.gg saíram do fluxo.
+1. De hora em hora (e no botão de verificar), lê a versão publicada no Gist.
+2. Se houver versão nova, baixa, confere (cabeçalho, versão maior, `GETFL()` com código e sintaxe) e passa a rodar a versão nova na hora, sem abrir aba, sem recarregar a página e sem pedir confirmação.
+3. A versão baixada fica guardada e continua valendo nas próximas visitas, até o Tampermonkey instalar a mesma versão pela atualização automática dele.
+4. Se houver uma tarefa em andamento (Marcar todos ou um diálogo aberto), a troca espera ela terminar.
+5. O menu do Tampermonkey tem **Restaurar painel**, que traz o painel de volta à posição padrão.
+6. Idioma: qualquer português usa pt-BR; os demais idiomas usam inglês dos EUA.
 
 ## Configuração do fallback GitHub Actions
 
@@ -38,7 +37,7 @@ O pacote está preparado para este repositório público:
 4. No repositório, abra **Settings → Secrets and variables → Actions → New repository secret**.
 5. Crie o secret chamado `GIST_TOKEN` e cole o token recém-criado.
 6. Abra **Actions → Sync Instagram Unfollowers upstream** e execute **Run workflow** para validar a primeira execução.
-7. No userscript v8.4.9, a constante `RG_REPO` já aponta para esse repositório. Se escolher outro nome/conta, altere só ela.
+7. No userscript v8.5.0, a constante `RG_REPO` já aponta para esse repositório. Se escolher outro nome/conta, altere só ela.
 8. O Gist permanente é atualizado pela Action a partir do `.user.js` do repositório.
 
 A Action também verifica o projeto a cada 15 minutos. A execução agendada pode sofrer atrasos do GitHub; o botão **Run workflow** é a opção imediata quando houver atualização.
@@ -52,7 +51,7 @@ A Action também verifica o projeto a cada 15 minutos. A execução agendada pod
 
 ## Arquivos
 
-- `Instagram_Doesnt_Follow_You_Back_v8.4.9.user.js`: userscript atualizado.
+- `Instagram_Doesnt_Follow_You_Back_v8.5.0.user.js`: userscript atualizado.
 - `.github/workflows/sync-upstream.yml`: workflow agendado e manual.
 - `scripts/sync-upstream.mjs`: rotina de atualização e publicação.
 - `status/latest.json`: estado de publicação consultado pelo userscript.
