@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="userscript: v8.5.8" src="https://img.shields.io/badge/userscript-v8.5.8-6366F1?style=flat">
+  <img alt="userscript: v8.5.9" src="https://img.shields.io/badge/userscript-v8.5.9-6366F1?style=flat">
   <img alt="release: latest" src="https://img.shields.io/badge/release-latest-8B5CF6?style=flat">
   <img alt="sync: every 15 min" src="https://img.shields.io/badge/sync-every%2015%20min-22C55E?style=flat">
   <img alt="languages: en-US | pt-BR" src="https://img.shields.io/badge/languages-en--US%20%7C%20pt--BR-0EA5E9?style=flat">

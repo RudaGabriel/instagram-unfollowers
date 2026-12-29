@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.5.8
+// @version      8.5.9
 // @description  Shows who doesn't follow you back on Instagram (InstagramUnfollowers)
 // @author       Ruda Gabriel
 // @license      MIT
@@ -27,8 +27,8 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.5.8:
-// - Ícone do script no Tampermonkey passa a ser o ícone do painel (câmera com chave de ferramenta).
+// Changelog v8.5.9:
+// - Botão Voltar ao topo mais visível: borda e brilho na cor do painel, entrada com subida e leve salto seguida de dois pulsos suaves, e saída com descida e redução. Sem animação para quem ativou a redução de movimento no sistema.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -365,10 +365,15 @@ const css=`
 #rg-floating-panel .rg-small{font-size:11px;color:var(--rg-muted);line-height:1.5;padding:0 2px}
 #rg-floating-panel .rg-small code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10.5px;padding:1px 5px;border-radius:5px;background:rgba(255,255,255,.07);color:var(--rg-text)}
 #rg-floating-panel .rg-btn:focus-visible,#rg-floating-panel .rg-iconbtn:focus-visible,#rg-floating-panel .rg-toggle:focus-visible,.scrollRGup:focus-visible,.rg-toast-x:focus-visible,.rg-toasts-clear:focus-visible,.rg-modal button:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
-.scrollRGup{position:fixed;bottom:22px;left:50%;margin-left:-22px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;background:var(--rg-bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--rg-line2);box-shadow:0 10px 26px rgba(0,0,0,.4);opacity:0;transform:translateY(16px);transition:opacity .3s ease,transform .3s ease,background .15s ease;z-index:2147483646}
+.scrollRGup{position:fixed;bottom:22px;left:50%;margin-left:-22px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;background:var(--rg-bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(167,139,250,.55);box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 0 3px rgba(139,92,246,.14),0 0 18px rgba(139,92,246,.35);opacity:0;transform:translateY(16px);transition:opacity .3s ease,transform .3s ease,background .15s ease;z-index:2147483646}
 .scrollRGup.show{opacity:1;transform:translateY(0)}
+.scrollRGup.rg-in{animation:rgUpIn .55s cubic-bezier(.2,.9,.3,1.25) backwards,rgUpPulse 1.1s ease-out .55s 2}
+.scrollRGup.rg-out{animation:rgUpOut .32s cubic-bezier(.4,0,.8,.4) both}
+@keyframes rgUpIn{0%{opacity:0;transform:translateY(28px) scale(.6)}60%{opacity:1;transform:translateY(-6px) scale(1.08)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes rgUpOut{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(22px) scale(.7)}}
+@keyframes rgUpPulse{0%{box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 0 0 rgba(139,92,246,.55),0 0 18px rgba(139,92,246,.35)}100%{box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 0 14px rgba(139,92,246,0),0 0 18px rgba(139,92,246,.35)}}
 .scrollRGup.hide{opacity:0;transform:translateY(16px);pointer-events:none}
-.scrollRGup:hover{background:linear-gradient(135deg,var(--rg-a1),var(--rg-a2))}
+.scrollRGup:hover{background:linear-gradient(135deg,var(--rg-a1),var(--rg-a2));border-color:transparent}
 .scrollRGup.show:active{transform:scale(.94)}
 #rg-toasts{position:fixed;top:16px;right:16px;z-index:2147483647;display:flex;flex-direction:column;gap:10px;width:min(370px,calc(100vw - 32px));pointer-events:none;font-family:var(--rg-font)}
 .rg-toasts-clear{align-self:flex-end;pointer-events:auto;display:none;gap:6px;align-items:center;padding:6px 11px;border-radius:999px;border:1px solid var(--rg-line2);background:var(--rg-bg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#c7c7d1;font:600 12px var(--rg-font);cursor:pointer;transition:color .15s ease,border-color .15s ease}
@@ -411,7 +416,7 @@ const css=`
 article.results-container .result-item.reduzed{zoom:70%;}
 html.rg-antiads main,html.rg-antiads main *{overflow-anchor:none!important}
 html.rg-antiads article[data-rg-adhide="1"],html.rg-antiads article:has(a[href*="facebook.com/ads"]){display:block!important;height:1px!important;min-height:0!important;max-height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important;border:0!important}
-@media (prefers-reduced-motion:reduce){#rg-floating-panel *,.scrollRGup,.rg-toast,.rg-modal,.rg-modal-overlay{transition:none!important;animation-duration:.01ms!important}#rg-floating-panel .rg-updicon.rg-spin,#rg-floating-panel .rg-led.rg-busy{animation:none}.rg-toast-bar{display:none}}
+@media (prefers-reduced-motion:reduce){.scrollRGup.rg-in,.scrollRGup.rg-out{animation:none!important}#rg-floating-panel *,.scrollRGup,.rg-toast,.rg-modal,.rg-modal-overlay{transition:none!important;animation-duration:.01ms!important}#rg-floating-panel .rg-updicon.rg-spin,#rg-floating-panel .rg-led.rg-busy{animation:none}.rg-toast-bar{display:none}}
 `;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const getPos=()=>{try{return JSON.parse(localStorage.getItem(LS.panelPos)||"{}")}catch{return{}}};
@@ -428,7 +433,7 @@ const msgStatus=(msg,holdMs=3000)=>{
 };
 const ensureStyle=()=>{if(document.querySelector("#rg-style")) return;const s=document.createElement("style");s.id="rg-style";s.textContent=css;(document.head||document.documentElement).appendChild(s);};
 const ensureZoom=()=>{const on=localStorage.getItem(LS.zoom)==="true";const resultados = document.querySelectorAll("article.results-container .result-item");resultados.forEach(e=>{e.classList.toggle("reduzed",on)});};
-const ensureScrollTop=()=>{let b=document.querySelector(".scrollRGup");if(!b){b=document.createElement("button");b.className="scrollRGup hide";b.type="button";b.setAttribute("aria-label",ptBr?"Voltar ao topo":"Back to top");b.innerHTML=rgSvg("arrowUp",20);document.body.appendChild(b);}if(!b.dataset.rgInit){b.dataset.rgInit="1";b.dataset.rgvis="0";const update=()=>{const enabled=localStorage.getItem(LS.scrollUp)!=="false";if(!enabled){b.style.display="none";b.classList.add("hide");b.classList.remove("show");b.dataset.rgvis="0";return;}b.style.display="";const should=window.scrollY>200;const vis=b.dataset.rgvis==="1";if(should&&!vis){b.classList.add("show");b.classList.remove("hide");b.dataset.rgvis="1";}else if(!should&&vis){b.classList.add("hide");b.classList.remove("show");b.dataset.rgvis="0";}};b._rgUpdate=update;window.addEventListener("scroll",update,{passive:true});window.addEventListener("resize",update,{passive:true});b.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));}b._rgUpdate?.();};
+const ensureScrollTop=()=>{let b=document.querySelector(".scrollRGup");if(!b){b=document.createElement("button");b.className="scrollRGup hide";b.type="button";b.setAttribute("aria-label",ptBr?"Voltar ao topo":"Back to top");b.innerHTML=rgSvg("arrowUp",20);document.body.appendChild(b);}if(!b.dataset.rgInit){b.dataset.rgInit="1";b.dataset.rgvis="0";const update=()=>{const enabled=localStorage.getItem(LS.scrollUp)!=="false";if(!enabled){b.style.display="none";b.classList.add("hide");b.classList.remove("show","rg-in","rg-out");b.dataset.rgvis="0";return;}b.style.display="";const should=window.scrollY>200;const vis=b.dataset.rgvis==="1";if(should&&!vis){b.classList.remove("hide","rg-out");void b.offsetWidth;b.classList.add("show","rg-in");b.dataset.rgvis="1";}else if(!should&&vis){b.classList.remove("show","rg-in");void b.offsetWidth;b.classList.add("hide","rg-out");b.dataset.rgvis="0";}};b._rgUpdate=update;window.addEventListener("scroll",update,{passive:true});window.addEventListener("resize",update,{passive:true});b.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));}b._rgUpdate?.();};
 function wwm(s) {
     return new Promise(r => {
         if (document.querySelector(s)) return r();
