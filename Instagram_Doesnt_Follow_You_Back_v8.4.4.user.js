@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.4.3
-// @description  insert the script created by @davidarroyo1234 / to check who doesn't follow you back
+// @version      8.4.4
+// @description  Shows who doesn't follow you back on Instagram (InstagramUnfollowers)
 // @author       Ruda Gabriel
 // @license      MIT
 // @homepage     https://gist.github.com/RudaGabriel/50499db214cfdf871696c0b410c73e2c
@@ -14,7 +14,6 @@
 // @grant        GM_xmlhttpRequest
 // @grant        GM_info
 // @grant        GM_openInTab
-// @connect      davidarroyo1234.github.io
 // @connect      gist.github.com
 // @connect      gist.githubusercontent.com
 // @connect      raw.githubusercontent.com
@@ -22,11 +21,10 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.4.3:
-// - Redesign completo: painel, botões, switch, barra de status, toasts, diálogo e botão de voltar ao topo com visual novo.
-// - Todos os ícones agora são SVGs de um único conjunto padronizado (traço 1.8, 24x24, currentColor); emojis e glifos removidos.
-// - Toasts por tipo (sucesso, erro, aviso, info, atualização), com botão fechar, barra de tempo que pausa no hover e "Limpar tudo".
-// - Diálogo com ícone por tipo e botão de confirmação em destaque; aviso de risco do follow em tom de alerta.
+// Changelog v8.4.4:
+// - A checagem do projeto original passa a ler o status publicado pela própria Action (repositório instagram-unfollowers), sem acessar nem citar o autor do projeto.
+// - Removidos nomes de terceiros da descrição e dos @connect.
+// - Links da Action e do status apontam para o repositório renomeado instagram-unfollowers.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -75,7 +73,6 @@ const rgSetBtn=(btn,label,icon)=>{
 const LS={seguir:"SeguindoAsContas",zoom:"zoomoutpanel",panelPos:"rg_panel_pos",panelMin:"rg_panel_min",updLast:"rg_upd_last_check",scrollUp:"rg_scroll_up"};
 const VERSION=GM_info?.script?.version||"0";
 const GIST_RAW="https://gist.github.com/RudaGabriel/50499db214cfdf871696c0b410c73e2c/raw/instagram-dfyb.user.js";
-const UPSTREAM_PAGE="https://davidarroyo1234.github.io/InstagramUnfollowers/";
 const UPSTREAM_CHECK_KEY="rg_upstream_code_check";
 let rgUpstreamLock=false;
 const getUpstreamState=()=>{try{return JSON.parse(localStorage.getItem(UPSTREAM_CHECK_KEY)||"{}")||{}}catch{return{}}};
@@ -86,50 +83,12 @@ const getLocalUpstreamCode=()=>{
     const match=source.match(/^function GETFL\s*\(\s*\)\s*\{\s*([\s\S]*?)\s*\}\s*$/);
     return match?match[1].trim():"";
 };
-const extractUpstreamCode=html=>{
-    const startToken='const instagramScript = "';
-    const endToken='";//__END_OF_SCRIPT__';
-    const start=html.indexOf(startToken);
-    const end=html.lastIndexOf(endToken);
-    if(start<0||end<start+startToken.length) return "";
-    return String(JSON.parse('"'+html.slice(start+startToken.length,end)+'"')).trim();
-};
-const checkUpstreamUpdates=(silent=true)=>{
-    if(rgUpstreamLock) return;
-    rgUpstreamLock=true;
-    const finish=(ok,remote,error)=>{
-        rgUpstreamLock=false;
-        if(!ok){
-            setUpstreamState({at:Date.now(),err:error||"network"});
-            if(!silent) showCascadeAlert(ptBr?"Não foi possível verificar o código original do Instagram Unfollowers.":"Could not check the original Instagram Unfollowers code.","error");
-            panelApi?.sync?.();
-            return;
-        }
-        const local=getLocalUpstreamCode();
-        if(!remote){
-            setUpstreamState({at:Date.now(),err:"extract"});
-            if(!silent) showCascadeAlert(ptBr?"Não consegui extrair o código local ou remoto para comparar.":"Could not extract the local or remote code for comparison.","error");
-            panelApi?.sync?.();
-            return;
-        }
-        const localHash=local?hashUpstreamCode(local):(ptBr?"vazio":"empty");
-        const remoteHash=hashUpstreamCode(remote);
-        const available=local!==remote;
-        const previous=getUpstreamState();
-        setUpstreamState({at:Date.now(),localHash,remoteHash,available,err:""});
-        if(available){
-            if(previous.remoteHash!==remoteHash||!silent){
-                setUpstreamState({at:Date.now(),localHash,remoteHash,available,err:"",promptedHash:remoteHash});
-                showNeonAlert(ptBr?`Uma atualização do projeto original foi detectada.<br><br>Código instalado: ${localHash}<br>Código publicado: ${remoteHash}<br><br>Deseja montar seu userscript com o novo código, preservando suas personalizações?`:`An update to the original project was detected.<br><br>Installed code: ${localHash}<br>Published code: ${remoteHash}<br><br>Build your userscript with the new code while preserving your customizations?`,{variant:"update",confirm:ptBr?"Atualizar meu script":"Update my script",cancel:ptBr?"Depois":"Later"},accepted=>{if(accepted) buildAndPublishUpstreamUpdate(remoteHash)});
-            }else if(!silent){
-                showCascadeAlert(ptBr?`A atualização do projeto já foi detectada.<br>Código publicado: ${remoteHash}`:`The project update was already detected.<br>Published code: ${remoteHash}`,"warn");
-            }
-        }else if(!silent){
-            showCascadeAlert(ptBr?`Seu código corresponde ao projeto publicado.<br>Identificador: ${localHash}`:`Your code matches the published project.<br>Identifier: ${localHash}`,"success");
-        }
-        panelApi?.sync?.();
-    };
-    const url=UPSTREAM_PAGE+(UPSTREAM_PAGE.includes("?")?"&":"?")+"rg_check="+Date.now();
+const RG_REPO="RudaGabriel/instagram-unfollowers";
+const GH_ACTIONS_STATUS_URL=`https://raw.githubusercontent.com/${RG_REPO}/main/status/latest.json`;
+const rgValidHash=h=>typeof h==="string"&&/^[0-9a-f]{8}$/.test(h);
+const readUpstreamStatus=cb=>{
+    const url=GH_ACTIONS_STATUS_URL+(GH_ACTIONS_STATUS_URL.includes("?")?"&":"?")+"t="+Date.now();
+    const parse=txt=>{try{const o=JSON.parse(String(txt||""));return o&&typeof o==="object"?o:null}catch{return null}};
     if(typeof GM_xmlhttpRequest==="function"){
         GM_xmlhttpRequest({
             method:"GET",
@@ -137,21 +96,50 @@ const checkUpstreamUpdates=(silent=true)=>{
             timeout:20000,
             headers:{"Cache-Control":"no-cache","Pragma":"no-cache"},
             onload:r=>{
-                if(r.status<200||r.status>=300) return finish(false,"","http-"+r.status);
-                let remote="";
-                try{remote=extractUpstreamCode(String(r.responseText||""))}catch(e){return finish(false,"","parse")}
-                finish(!!remote,remote,remote?"":"markers");
+                if(r.status<200||r.status>=300) return cb(null,"http-"+r.status);
+                const o=parse(r.responseText);
+                cb(o,o?"":"parse");
             },
-            onerror:()=>finish(false,"","network"),
-            ontimeout:()=>finish(false,"","timeout")
+            onerror:()=>cb(null,"network"),
+            ontimeout:()=>cb(null,"timeout")
         });
         return;
     }
-    fetch(url,{cache:"no-store"}).then(r=>{if(!r.ok) throw new Error("http-"+r.status);return r.text()}).then(html=>finish(true,extractUpstreamCode(html),"")).catch(()=>finish(false,"","network"));
+    fetch(url,{cache:"no-store"}).then(r=>{if(!r.ok) throw new Error("http-"+r.status);return r.text()}).then(t=>{const o=parse(t);cb(o,o?"":"parse")}).catch(()=>cb(null,"network"));
+};
+const checkUpstreamUpdates=(silent=true)=>{
+    if(rgUpstreamLock) return;
+    rgUpstreamLock=true;
+    readUpstreamStatus((status,error)=>{
+        rgUpstreamLock=false;
+        const remoteHash=status?.upstream_hash;
+        if(!status||!rgValidHash(remoteHash)){
+            setUpstreamState({at:Date.now(),err:error||"status"});
+            if(!silent) showCascadeAlert(ptBr?"Não foi possível verificar o código do projeto InstagramUnfollowers.":"Could not check the InstagramUnfollowers project code.","error");
+            panelApi?.sync?.();
+            return;
+        }
+        const local=getLocalUpstreamCode();
+        const localHash=local?hashUpstreamCode(local):"";
+        const localLabel=localHash||(ptBr?"vazio":"empty");
+        const available=localHash!==remoteHash;
+        const previous=getUpstreamState();
+        setUpstreamState({at:Date.now(),localHash,remoteHash,available,err:""});
+        if(available){
+            if(previous.remoteHash!==remoteHash||!silent){
+                setUpstreamState({at:Date.now(),localHash,remoteHash,available,err:"",promptedHash:remoteHash});
+                showNeonAlert(ptBr?`Uma atualização do projeto InstagramUnfollowers foi detectada.<br><br>Código instalado: <b>${localLabel}</b><br>Código publicado: <b>${remoteHash}</b><br><br>Deseja montar seu userscript com o novo código, preservando suas personalizações?`:`An update to the InstagramUnfollowers project was detected.<br><br>Installed code: <b>${localLabel}</b><br>Published code: <b>${remoteHash}</b><br><br>Build your userscript with the new code while preserving your customizations?`,{variant:"update",confirm:ptBr?"Atualizar meu script":"Update my script",cancel:ptBr?"Depois":"Later"},accepted=>{if(accepted) buildAndPublishUpstreamUpdate(remoteHash)});
+            }else if(!silent){
+                showCascadeAlert(ptBr?`A atualização do projeto já foi detectada.<br>Código publicado: ${remoteHash}`:`The project update was already detected.<br>Published code: ${remoteHash}`,"warn");
+            }
+        }else if(!silent){
+            showCascadeAlert(ptBr?`Seu código corresponde ao projeto publicado.<br>Identificador: ${localLabel}`:`Your code matches the published project.<br>Identifier: ${localLabel}`,"success");
+        }
+        panelApi?.sync?.();
+    });
 };
 
-const GH_ACTIONS_RUN_URL="https://github.com/RudaGabriel/instagram-unfollowers-updater/actions/workflows/sync-upstream.yml";
-const GH_ACTIONS_STATUS_URL="https://raw.githubusercontent.com/RudaGabriel/instagram-unfollowers-updater/main/status/latest.json";
+const GH_ACTIONS_RUN_URL=`https://github.com/${RG_REPO}/actions/workflows/sync-upstream.yml`;
 let rgPublishLock=false;
 const rgRequest=options=>new Promise(resolve=>{
     GM_xmlhttpRequest({...options,onload:r=>resolve({ok:r.status>=200&&r.status<300,status:r.status,response:r.response,responseText:String(r.responseText||""),headers:String(r.responseHeaders||"")}),onerror:()=>resolve({ok:false,status:0,response:null,responseText:"",headers:""}),ontimeout:()=>resolve({ok:false,status:0,response:null,responseText:"",headers:""})});
@@ -164,7 +152,7 @@ const openUpdatedUserscript=(url,label)=>{
     return true;
 };
 const fallbackGitHubActions=async expectedHash=>{
-    const configured=GH_ACTIONS_RUN_URL.includes("/RudaGabriel/instagram-unfollowers-updater/")&&GH_ACTIONS_STATUS_URL.includes("/RudaGabriel/instagram-unfollowers-updater/");
+    const configured=/^[\w.-]+\/[\w.-]+$/.test(RG_REPO);
     if(!configured){
         showCascadeAlert(ptBr?"A atualização via GitHub Actions ainda não está configurada.":"The GitHub Actions update is not configured.","error");
         return;
@@ -209,12 +197,10 @@ const buildAndPublishUpstreamUpdate=async expectedHash=>{
     rgPublishLock=true;
     msgStatus(ptBr?"Preparando atualização...":"Preparing update...");
     const release=()=>{rgPublishLock=false;panelApi?.sync?.()};
-    const source=await rgRequest({method:"GET",url:UPSTREAM_PAGE+(UPSTREAM_PAGE.includes("?")?"&":"?")+"rg_build="+Date.now(),timeout:30000});
-    let upstream="";
-    try{upstream=source.ok?extractUpstreamCode(source.responseText):""}catch(e){upstream=""}
-    if(!upstream||hashUpstreamCode(upstream)!==expectedHash){
+    const status=await new Promise(r=>readUpstreamStatus(o=>r(o)));
+    if(!status||status.upstream_hash!==expectedHash){
         release();
-        showCascadeAlert(ptBr?"O código original mudou durante a preparação. Verifique novamente.":"The upstream code changed while preparing. Check again.","error");
+        showCascadeAlert(ptBr?"O código do projeto mudou durante a preparação. Verifique novamente.":"The project code changed while preparing. Check again.","error");
         return;
     }
     release();
