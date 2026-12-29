@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.5.4
+// @version      8.5.5
 // @description  Shows who doesn't follow you back on Instagram (InstagramUnfollowers)
 // @author       Ruda Gabriel
 // @license      MIT
@@ -19,6 +19,8 @@
 // @grant        GM_deleteValue
 // @grant        GM_registerMenuCommand
 // @grant        GM_unregisterMenuCommand
+// @grant        GM_addValueChangeListener
+// @grant        GM_removeValueChangeListener
 // @connect      gist.github.com
 // @connect      gist.githubusercontent.com
 // @connect      raw.githubusercontent.com
@@ -26,9 +28,10 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.5.4:
-// - Atualização automática: quando a nova versão não pode ser aplicada na hora (por exemplo, bloqueio por política de segurança), a linha Atualização do painel e o aviso exibem o link de instalação do último release, como alternativa. Fora desse caso, nenhum link é exibido.
-// - A linha Atualização deixa de exibir "Atualizando para a versão..." indefinidamente quando a aplicação automática falha.
+// Changelog v8.5.5:
+// - Instalação pelo link: depois de clicar em "Instalar a versão", ao voltar para a aba do Instagram a página é recarregada automaticamente e a versão instalada passa a valer (se houver tarefa em andamento, a recarga aguarda o término).
+// - Abas abertas: quando uma versão mais nova do script começa a rodar em qualquer aba do Instagram, as demais abas com versão anterior se atualizam sozinhas, sem intervenção.
+// - Novas permissões GM_addValueChangeListener e GM_removeValueChangeListener, usadas para essa detecção entre abas.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -161,19 +164,29 @@ const RG_INSTANCE=`${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const rgAlive=()=>globalThis.__rgActiveInstance===RG_INSTANCE;
 const RG_BLOCK_KEY="rg_self_blocked";
 let rgSelfFail=null;
+const RG_LIVE_KEY="rg_live_version";
+let rgLiveListener=null,rgAwaitInstall=0,rgReloadWanted=false;
+const rgIdleReload=reason=>{
+    if(!rgAlive()) return;
+    rgReloadWanted=true;
+    if(rgIsBusy()||localStorage.getItem("__rg_reload_guard__")===String(Math.floor(Date.now()/30000))) return;
+    try{localStorage.setItem("__rg_reload_guard__",String(Math.floor(Date.now()/30000)));}catch{}
+    console.info("[RG Tools] recarregando para aplicar a versão instalada:",reason);
+    location.reload();
+};
 const rgFallbackFor=remote=>{if(!remote) return false;if(rgSelfFail&&rgSelfFail.version===remote) return true;const b=gmGet(RG_BLOCK_KEY,null);return !!(b&&b.version===remote);};
-const rgInstallLink=v=>`<a class="rg-updlink" href="${RG_INSTALL_URL}" target="_blank" rel="noopener noreferrer">${ptBr?"Instalar a versão "+rgEsc(v||""):"Install version "+rgEsc(v||"")}</a>`;
+const rgInstallLink=v=>`<a class="rg-updlink" data-rg-install="1" href="${RG_INSTALL_URL}" target="_blank" rel="noopener noreferrer">${ptBr?"Instalar a versão "+rgEsc(v||""):"Install version "+rgEsc(v||"")}</a>`;
 let rgMainObs=null,rgCheckInterval=null,rgMutTimer=0,rgSelfLock=false,rgPendingSelf=null,rgMenuId=null;
 const gmGet=(k,d)=>{try{return typeof GM_getValue==="function"?GM_getValue(k,d):d}catch{return d}};
 const gmSet=(k,v)=>{try{if(typeof GM_setValue==="function") GM_setValue(k,v)}catch{}};
 const gmDel=k=>{try{if(typeof GM_deleteValue==="function") GM_deleteValue(k)}catch{}};
-const RG_GM_NAMES=["GM_xmlhttpRequest","GM_info","GM_openInTab","GM_getValue","GM_setValue","GM_deleteValue","GM_registerMenuCommand","GM_unregisterMenuCommand","RG_HOSTED"];
+const RG_GM_NAMES=["GM_xmlhttpRequest","GM_info","GM_openInTab","GM_getValue","GM_setValue","GM_deleteValue","GM_registerMenuCommand","GM_unregisterMenuCommand","GM_addValueChangeListener","GM_removeValueChangeListener","RG_HOSTED"];
 // Executa um userscript completo (versão baixada) no mesmo contexto, com as APIs do gerenciador.
 const rgExecScript=(code,version)=>{
     const baseInfo=typeof GM_info==="object"&&GM_info?GM_info:{};
     const info={...baseInfo,script:{...(baseInfo.script||{}),version}};
     const fn=new Function(...RG_GM_NAMES,code);
-    fn(typeof GM_xmlhttpRequest==="function"?GM_xmlhttpRequest:undefined,info,typeof GM_openInTab==="function"?GM_openInTab:undefined,typeof GM_getValue==="function"?GM_getValue:undefined,typeof GM_setValue==="function"?GM_setValue:undefined,typeof GM_deleteValue==="function"?GM_deleteValue:undefined,typeof GM_registerMenuCommand==="function"?GM_registerMenuCommand:undefined,typeof GM_unregisterMenuCommand==="function"?GM_unregisterMenuCommand:undefined,true);
+    fn(typeof GM_xmlhttpRequest==="function"?GM_xmlhttpRequest:undefined,info,typeof GM_openInTab==="function"?GM_openInTab:undefined,typeof GM_getValue==="function"?GM_getValue:undefined,typeof GM_setValue==="function"?GM_setValue:undefined,typeof GM_deleteValue==="function"?GM_deleteValue:undefined,typeof GM_registerMenuCommand==="function"?GM_registerMenuCommand:undefined,typeof GM_unregisterMenuCommand==="function"?GM_unregisterMenuCommand:undefined,typeof GM_addValueChangeListener==="function"?GM_addValueChangeListener:undefined,typeof GM_removeValueChangeListener==="function"?GM_removeValueChangeListener:undefined,true);
 };
 // Valida o texto de uma versão nova: cabeçalho, versão maior, GETFL() com código e sintaxe.
 const rgValidateScript=(text,expectedVersion)=>{
@@ -209,6 +222,8 @@ const rgTeardown=()=>{
     panelApi=null;
     if(rgMenuId!=null&&typeof GM_unregisterMenuCommand==="function"){try{GM_unregisterMenuCommand(rgMenuId)}catch{}}
     rgMenuId=null;
+    if(rgLiveListener!=null&&typeof GM_removeValueChangeListener==="function"){try{GM_removeValueChangeListener(rgLiveListener)}catch{}}
+    rgLiveListener=null;
 };
 const rgIsBusy=()=>!!macro||!!document.querySelector(".rg-modal-overlay");
 // Troca o script em execução pela versão guardada, na hora.
@@ -1279,6 +1294,27 @@ function rgInit(){
         try{rgMenuId=GM_registerMenuCommand(ptBr?"Restaurar painel":"Restore panel",rgRestorePanel);}catch(e){rgMenuId=null}
     }
     gmDel("rg_hot_bundle");
+    // Anuncia a versão em execução; abas com versão anterior se atualizam ao ver uma mais nova.
+    const live=gmGet(RG_LIVE_KEY,null);
+    if(!live||compareVersion(VERSION,String(live.v||"0"))>=0) gmSet(RG_LIVE_KEY,{v:VERSION,at:Date.now()});
+    else if(compareVersion(String(live.v||"0"),VERSION)>0&&!RG_HOSTED_FLAG&&Date.now()-(live.at||0)<6e5) setTimeout(()=>rgIdleReload("aba com versão "+live.v),1500);
+    if(typeof GM_addValueChangeListener==="function"){
+        try{rgLiveListener=GM_addValueChangeListener(RG_LIVE_KEY,(k,oldV,newV,remote)=>{
+            if(!remote||!newV||!rgAlive()) return;
+            if(compareVersion(String(newV.v||"0"),VERSION)>0) rgIdleReload("outra aba com versão "+newV.v);
+        });}catch{rgLiveListener=null}
+    }
+    // Clique no link de instalação: ao voltar para a aba, recarrega para usar a versão instalada.
+    document.addEventListener("click",e=>{
+        const a=e.target instanceof Element&&e.target.closest("a[data-rg-install]");
+        if(a&&rgAlive()) rgAwaitInstall=Date.now();
+    },true);
+    const onBack=()=>{
+        if(!rgAlive()||document.visibilityState!=="visible") return;
+        if(rgAwaitInstall&&Date.now()-rgAwaitInstall>2500&&Date.now()-rgAwaitInstall<15*60000){rgAwaitInstall=0;rgIdleReload("retorno após o link de instalação");}
+    };
+    document.addEventListener("visibilitychange",onBack);
+    window.addEventListener("focus",onBack);
     ensureApp();
     esperaGatilho();
     rgMainObs=new MutationObserver(()=>{
@@ -1289,6 +1325,7 @@ function rgInit(){
             if(document.body&&!document.getElementById("rg-floating-panel")) ensureApp();
             ensureZoom();
             if(rgPendingSelf&&!rgIsBusy()) rgApplyNow(rgPendingSelf);
+            if(rgReloadWanted&&!rgIsBusy()) rgIdleReload("tarefa concluída");
         },400);
     });
     rgMainObs.observe(document,{childList:true,subtree:true});
