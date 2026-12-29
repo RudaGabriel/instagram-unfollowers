@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.4.1
+// @version      8.4.2
 // @description  insert the script created by @davidarroyo1234 / to check who doesn't follow you back
 // @author       Ruda Gabriel
 // @license      MIT
@@ -22,9 +22,15 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.4.1:
-// - Corrigido: com a GETFL() vazia a verificação parava em "não consegui extrair o código"; agora conta como atualização disponível.
-// - Corrigido: Pawste e paste.gg geravam links sem .user.js, que o Tampermonkey não abre como instalador; a atualização passa a vir do Gist (Action), cujo link abre o instalador.
+// Changelog v8.4.2:
+// - Corrigido: o painel não aparecia quando a página ainda não tinha body no carregamento; agora é recriado se sumir.
+// - Corrigido: o follow contínuo recarregava a página após 1s sem imagem e fora de /explore/people/; agora espera 15s e só ali.
+// - Corrigido: o anti-ads escondia posts comuns com "promoção" na legenda; agora só pega o rótulo de patrocinado.
+// - Corrigido: nomes vindos do Instagram eram inseridos como HTML nos alertas; agora são escapados.
+// - Corrigido: arrastar o painel acumulava listeners e podia travar a rolagem se o arraste fosse cancelado.
+// - Corrigido: leitura corrompida do localStorage, espaços no fim do bundle e falhas HTTP da checagem de versão quebravam a verificação.
+// - Melhorado: Detectar Unfollowers avisa e oferece a atualização quando o código do projeto ainda não está instalado.
+// - Melhorado: menos trabalho por mutação da página, diálogo fecha com Esc, botões com foco visível e estados Ligado/Desligado padronizados.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -33,14 +39,15 @@ const idioma=(navigator.languages&&navigator.languages[0])||navigator.language||
 const ptBr=idioma.toLowerCase().startsWith("pt-br");
 // Inicializa rgStatusMsg com o idioma correto (ptBr definido antes do let acima)
 rgStatusMsg=ptBr?"Pronto":"Ready";
+const rgEsc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LS={seguir:"SeguindoAsContas",zoom:"zoomoutpanel",panelPos:"rg_panel_pos",panelMin:"rg_panel_min",updLast:"rg_upd_last_check",scrollUp:"rg_scroll_up"};
 const VERSION=GM_info?.script?.version||"0";
 const GIST_RAW="https://gist.github.com/RudaGabriel/50499db214cfdf871696c0b410c73e2c/raw/instagram-dfyb.user.js";
 const UPSTREAM_PAGE="https://davidarroyo1234.github.io/InstagramUnfollowers/";
 const UPSTREAM_CHECK_KEY="rg_upstream_code_check";
 let rgUpstreamLock=false;
-const getUpstreamState=()=>JSON.parse(localStorage.getItem(UPSTREAM_CHECK_KEY)||"{}");
-const setUpstreamState=o=>localStorage.setItem(UPSTREAM_CHECK_KEY,JSON.stringify(o||{}));
+const getUpstreamState=()=>{try{return JSON.parse(localStorage.getItem(UPSTREAM_CHECK_KEY)||"{}")||{}}catch{return{}}};
+const setUpstreamState=o=>{try{localStorage.setItem(UPSTREAM_CHECK_KEY,JSON.stringify(o||{}))}catch{}};
 const hashUpstreamCode=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16).padStart(8,"0")};
 const getLocalUpstreamCode=()=>{
     const source=Function.prototype.toString.call(GETFL);
@@ -53,7 +60,7 @@ const extractUpstreamCode=html=>{
     const start=html.indexOf(startToken);
     const end=html.lastIndexOf(endToken);
     if(start<0||end<start+startToken.length) return "";
-    return JSON.parse('"'+html.slice(start+startToken.length,end)+'"');
+    return String(JSON.parse('"'+html.slice(start+startToken.length,end)+'"')).trim();
 };
 const checkUpstreamUpdates=(silent=true)=>{
     if(rgUpstreamLock) return;
@@ -226,6 +233,9 @@ article.results-container .result-item.reduzed{zoom:70%;}
 article[data-rg-adhide="1"]{display:none!important;}
 #rg-floating-panel .rg-btn.rg-on{border-color:rgba(0,255,255,.28);background:rgba(0,255,255,.08)}
 #rg-floating-panel .rg-btn.rg-on:hover{border-color:rgba(0,255,255,.45)}
+#rg-floating-panel .rg-grid .rg-btn:last-child:nth-child(odd){grid-column:1/-1}
+#rg-floating-panel .rg-btn:focus-visible,#rg-floating-panel .rg-iconbtn:focus-visible,#rg-floating-panel .rg-toggle:focus-visible,.scrollRGup:focus-visible{outline:2px solid #0ff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#rg-floating-panel *,.scrollRGup{transition:none!important}#rg-floating-panel .rg-updicon.rg-spin{animation:none;opacity:.5}}
 `;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const getPos=()=>{try{return JSON.parse(localStorage.getItem(LS.panelPos)||"{}")}catch{return{}}};
@@ -242,7 +252,7 @@ const msgStatus=(msg,holdMs=3000)=>{
 };
 const ensureStyle=()=>{if(document.querySelector("#rg-style")) return;const s=document.createElement("style");s.id="rg-style";s.textContent=css;(document.head||document.documentElement).appendChild(s);};
 const ensureZoom=()=>{const on=localStorage.getItem(LS.zoom)==="true";const resultados = document.querySelectorAll("article.results-container .result-item");resultados.forEach(e=>{e.classList.toggle("reduzed",on)});};
-const ensureScrollTop=()=>{let b=document.querySelector(".scrollRGup");if(!b){b=document.createElement("button");b.className="scrollRGup hide";b.innerHTML=`<svg viewBox="0 0 24 24" width="32" height="32" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>`;document.body.appendChild(b);}if(!b.dataset.rgInit){b.dataset.rgInit="1";b.dataset.rgvis="0";const update=()=>{const enabled=localStorage.getItem(LS.scrollUp)!=="false";if(!enabled){b.style.display="none";b.classList.add("hide");b.classList.remove("show");b.dataset.rgvis="0";return;}b.style.display="";const should=window.scrollY>200;const vis=b.dataset.rgvis==="1";if(should&&!vis){b.classList.add("show");b.classList.remove("hide");b.dataset.rgvis="1";}else if(!should&&vis){b.classList.add("hide");b.classList.remove("show");b.dataset.rgvis="0";}};b._rgUpdate=update;window.addEventListener("scroll",update,{passive:true});window.addEventListener("resize",update,{passive:true});b.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));}b._rgUpdate?.();};
+const ensureScrollTop=()=>{let b=document.querySelector(".scrollRGup");if(!b){b=document.createElement("button");b.className="scrollRGup hide";b.type="button";b.setAttribute("aria-label",ptBr?"Voltar ao topo":"Back to top");b.innerHTML=`<svg viewBox="0 0 24 24" width="32" height="32" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>`;document.body.appendChild(b);}if(!b.dataset.rgInit){b.dataset.rgInit="1";b.dataset.rgvis="0";const update=()=>{const enabled=localStorage.getItem(LS.scrollUp)!=="false";if(!enabled){b.style.display="none";b.classList.add("hide");b.classList.remove("show");b.dataset.rgvis="0";return;}b.style.display="";const should=window.scrollY>200;const vis=b.dataset.rgvis==="1";if(should&&!vis){b.classList.add("show");b.classList.remove("hide");b.dataset.rgvis="1";}else if(!should&&vis){b.classList.add("hide");b.classList.remove("show");b.dataset.rgvis="0";}};b._rgUpdate=update;window.addEventListener("scroll",update,{passive:true});window.addEventListener("resize",update,{passive:true});b.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));}b._rgUpdate?.();};
 function wwm(s) {
     return new Promise(r => {
         if (document.querySelector(s)) return r();
@@ -331,7 +341,7 @@ function showCascadeAlert(message){
     }
     const alert=document.createElement("div");
     alert.className="cascade-alert";
-    const formatted=msg.replace(/https?:\/\/[^\s]+/g,url=>`<a href="${url}" target="_blank" style="color:#0ff;text-decoration:underline">${url}</a>`);
+    const formatted=msg.replace(/https?:\/\/[^\s<"']+/g,url=>`<a href="${url}" target="_blank" style="color:#0ff;text-decoration:underline">${url}</a>`);
     alert.innerHTML=`<div class="message-cascade">${formatted}</div>`;
     const position=()=>{
         let offset=20;
@@ -344,7 +354,9 @@ function showCascadeAlert(message){
     toggle();
 }
 function showNeonAlert(message,buttonText={confirm:ptBr?"Continuar":"Continue",cancel:ptBr?"Cancelar":"Cancel"},callback){
+    if(!document.getElementById("rg-neon-style")){
     const style=document.createElement("style");
+    style.id="rg-neon-style";
     style.textContent=`
     .alert-overlay{display:flex;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.78);z-index:2147483646;justify-content:center;align-items:center}
     .alert-box{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#0b1220;border:1px solid rgba(0,255,255,.35);box-shadow:0 0 18px rgba(0,255,255,.22),0 25px 80px rgba(0,0,0,.65);padding:18px 16px;text-align:center;border-radius:14px;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#e5e7eb;max-width:min(520px, calc(100vw - 40px))}
@@ -352,8 +364,11 @@ function showNeonAlert(message,buttonText={confirm:ptBr?"Continuar":"Continue",c
     .alert-buttons{display:flex;justify-content:center;gap:12px;margin-top:16px}
     .alert-buttons button{background:#0ff;border:none;padding:9px 16px;color:#000;font-weight:900;border-radius:12px;cursor:pointer;transition:filter .15s ease,transform .15s ease}
     .alert-buttons button:hover{filter:brightness(.95);transform:translateY(-1px)}
+    .alert-buttons .cancel-btn{background:transparent;color:#e5e7eb;border:1px solid rgba(255,255,255,.25)}
+    .alert-buttons button:focus-visible{outline:2px solid #fff;outline-offset:2px}
     `;
     (document.head||document.documentElement).appendChild(style);
+    }
     const overlay=document.createElement("div");
     overlay.className="alert-overlay";
     overlay.innerHTML=`
@@ -365,9 +380,23 @@ function showNeonAlert(message,buttonText={confirm:ptBr?"Continuar":"Continue",c
             </div>
         </div>
     `;
-    overlay.querySelector(".confirm-btn").addEventListener("click",()=>{callback(true);overlay.remove()});
-    overlay.querySelector(".cancel-btn").addEventListener("click",()=>{callback(false);overlay.remove()});
-    document.body.appendChild(overlay);
+    overlay.setAttribute("role","dialog");
+    overlay.setAttribute("aria-modal","true");
+    let fechado=false;
+    const onKey=e=>{if(e.key==="Escape"){e.preventDefault();fechar(false);}};
+    const fechar=ok=>{
+        if(fechado) return;
+        fechado=true;
+        document.removeEventListener("keydown",onKey,true);
+        overlay.remove();
+        try{if(typeof callback==="function") callback(ok)}catch(e){console.error(e)}
+    };
+    overlay.querySelector(".confirm-btn").addEventListener("click",()=>fechar(true));
+    overlay.querySelector(".cancel-btn").addEventListener("click",()=>fechar(false));
+    overlay.addEventListener("click",e=>{if(e.target===overlay) fechar(false);});
+    document.addEventListener("keydown",onKey,true);
+    (document.body||document.documentElement).appendChild(overlay);
+    overlay.querySelector(".confirm-btn").focus();
 }
 const waitForElement=(selector,timeout=120000)=>new Promise(resolve=>{
     const start=Date.now();
@@ -379,12 +408,9 @@ const waitForElement=(selector,timeout=120000)=>new Promise(resolve=>{
     };
     tick();
 });
-wwm(".pagination-controls a").then(function(){
-    const Itens=document.querySelectorAll(".pagination-controls a");
-    Itens.forEach(function(e){
-        e.addEventListener("click",()=>{window.scrollTo({top:0,left:0,behavior:"smooth"});});
-    });
-});
+document.addEventListener("click",e=>{
+    if(e.target instanceof Element&&e.target.closest(".pagination-controls a")) window.scrollTo({top:0,left:0,behavior:"smooth"});
+},true);
 const findLastOffsetParent=element=>{
     let lastValidElement=null;
     while(element){
@@ -432,7 +458,7 @@ const startFollowLoop=()=>{
             return;
         }
         buttonDiv.click();
-        showCascadeAlert(ptBr?`Seguiu ou solicitou: ${nome}<br>${urlpessoa||""}`:`Followed or requested: ${nome}<br>${urlpessoa||""}`);
+        showCascadeAlert(ptBr?`Seguiu ou solicitou: ${rgEsc(nome)}<br>${rgEsc(urlpessoa||"")}`:`Followed or requested: ${rgEsc(nome)}<br>${rgEsc(urlpessoa||"")}`);
     };
     if(!Working){
         showCascadeAlert(ptBr
@@ -440,9 +466,18 @@ const startFollowLoop=()=>{
             :"Follow function enabled... starting commands<br>⏱️ Interval between actions: <b>1 minute</b>. Please wait!");
     }
     if(!observer){
+        let semImg=0;
         observer=setInterval(()=>{
+            if(localStorage.getItem(LS.seguir)!=="sim"){
+                clearInterval(observer);observer=null;
+                if(Working){clearInterval(Working);Working=null;}
+                panelApi?.sync?.();
+                return;
+            }
+            if(!inExplorePeople()){semImg=0;return;}
             const img=document.querySelector('main img[src*="fna.fbcdn.net/v/"], main img[src*=".cdninstagram.com/v/"]');
-            if(!img) window.location.reload();
+            if(img){semImg=0;return;}
+            if(++semImg>=15) window.location.reload();
         },1000);
     }
     if(!Working) Working=setInterval(tick,60000);
@@ -497,7 +532,7 @@ let setZoomText=()=>{},setScrollUpText=()=>{};
 const toggleZoomOut=()=>{
     localStorage.setItem(LS.zoom,localStorage.getItem(LS.zoom)==="true"?"false":"true");
     const on=localStorage.getItem(LS.zoom)==="true";
-    showCascadeAlert(ptBr?("zoom out aplicado: "+localStorage.getItem(LS.zoom)):("zoom out applied: "+localStorage.getItem(LS.zoom)));
+    showCascadeAlert(ptBr?("Zoom out: "+(on?"Ligado":"Desligado")):("Zoom out: "+(on?"On":"Off")));
     ensureZoom();
     setZoomText(on);
     panelApi?.sync?.();
@@ -505,8 +540,6 @@ const toggleZoomOut=()=>{
 const toggleScrollUp=()=>{
     localStorage.setItem(LS.scrollUp,localStorage.getItem(LS.scrollUp)!=="false"?"false":"true");
     const on=localStorage.getItem(LS.scrollUp)!=="false";
-    const textoScroll = document.querySelector('[data-act="scrollup"]');
-    textoScroll.textContent = ptBr?("Scroll up: "+(on?"Ligado":"Desligado")):("Scroll up: "+(on?"On":"Off"));
     showCascadeAlert(ptBr?("Scroll up: "+(on?"Ligado":"Desligado")):("Scroll up: "+(on?"On":"Off")));
     ensureScrollTop();
     setScrollUpText(on);
@@ -567,16 +600,19 @@ const checkUpdates=(silent=false)=>{
         GM_xmlhttpRequest({
             method:"GET",
             url:GIST_RAW+(GIST_RAW.includes("?")?"&":"?")+"t="+now,
+            timeout:20000,
             onload:r=>{
+                if(r.status<200||r.status>=300) return done(false,"","http-"+r.status);
                 const txt=String(r.responseText||"");
                 const m=txt.match(/@version\s+([0-9]+(?:\.[0-9]+)*)/i);
                 done(true,m?m[1]:"",null);
             },
-            onerror:()=>done(false,"","net")
+            onerror:()=>done(false,"","net"),
+            ontimeout:()=>done(false,"","timeout")
         });
         return;
     }
-    fetch(GIST_RAW+(GIST_RAW.includes("?")?"&":"?")+"t="+now,{cache:"no-store"}).then(r=>r.text()).then(txt=>{
+    fetch(GIST_RAW+(GIST_RAW.includes("?")?"&":"?")+"t="+now,{cache:"no-store"}).then(r=>{if(!r.ok) throw new Error("http-"+r.status);return r.text()}).then(txt=>{
         const m=String(txt||"").match(/@version\s+([0-9]+(?:\.[0-9]+)*)/i);
         done(true,m?m[1]:"",null);
     }).catch(()=>done(false,"","net"));
@@ -584,7 +620,7 @@ const checkUpdates=(silent=false)=>{
 const LS_ANTI_ADS="__rg_antiads__";
 let rgAdsObs=null,rgAdsSched=false,rgAdsQ=[],rgAdsQI=0,rgAdsQSet=new Set(),rgAdsSeen=new WeakSet();
 const rgAdsNorm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
-const rgAdsRe=/\b(SPONSORED|PROMOTED|ADVERTISEMENT|ADS?|PATROCINAD[OA]|PUBLICIDADE|ANUNCIOS?|PROPAGANDA|PARCERIA PAGA|PAID PARTNERSHIP|CONTEUDO PATROCINADO|PROMOCAO|PROMOTION)\b/;
+const rgAdsRe=/^(SPONSORED|PROMOTED|ADVERTISEMENT|ADS?|PATROCINAD[OA]|PUBLICIDADE|ANUNCIOS?|PARCERIA PAGA|PAID PARTNERSHIP|CONTEUDO PATROCINADO)$/;
 const rgScanAdArticle=(a,on)=>{
     if(!a||rgAdsSeen.has(a)) return;
     rgAdsSeen.add(a);
@@ -595,7 +631,7 @@ const rgScanAdArticle=(a,on)=>{
         const t=spans[i].textContent;
         if(!t) continue;
         const n=rgAdsNorm(t.trim());
-        if(!n) continue;
+        if(!n||n.length>40) continue;
         if(rgAdsRe.test(n)){isAd=true;break;}
     }
     if(isAd){
@@ -718,8 +754,8 @@ const buildPanel=()=>{
             <button class="rg-btn" data-act="antiads">${ptBr?("Anti-ads: "+(antiAdsOn?"Ligado":"Desligado")):("Anti-ads: "+(antiAdsOn?"On":"Off"))}</button>
         </div>
         <div class="rg-row">
-            <div class="rg-pill"><b>${ptBr?"Follow contínuo":"Continuous follow"}</b><span class="rg-followstate">${ptBr?"Desligado":"off"}</span></div>
-            <div class="rg-toggle" data-act="followtoggle" title="${ptBr?"Alternar follow":"Toggle follow"}"></div>
+            <div class="rg-pill"><b>${ptBr?"Follow contínuo":"Continuous follow"}</b><span class="rg-followstate">${ptBr?"Desligado":"Off"}</span></div>
+            <div class="rg-toggle" data-act="followtoggle" role="switch" tabindex="0" aria-checked="false" title="${ptBr?"Alternar follow":"Toggle follow"}"></div>
         </div>
         <div class="rg-row">
             <div class="rg-pill"><b>${ptBr?"Atualização":"Update"}</b><span class="rg-updstate">${ptBr?"Nunca verificado":"Never checked"}</span></div>
@@ -755,8 +791,9 @@ const buildPanel=()=>{
     };
     const sync=()=>{
         const on=localStorage.getItem(LS.seguir)==="sim";
-        followStateEl.textContent=on?(ptBr?"Ligado":"on"):(ptBr?"Desligado":"off");
+        followStateEl.textContent=on?(ptBr?"Ligado":"On"):(ptBr?"Desligado":"Off");
         followToggleEl.classList.toggle("rg-on",on);
+        followToggleEl.setAttribute("aria-checked",on?"true":"false");
         const isMin=p.classList.contains("rg-min");
         if(minBtn){
             if(isMin){
@@ -833,6 +870,10 @@ const buildPanel=()=>{
     };
     if(localStorage.getItem(LS.panelMin)==="true") setMin(true,true);
     window.addEventListener("resize",()=>{clampInto();sync();},{passive:true});
+    p.addEventListener("keydown",e=>{
+        const t=e.target instanceof Element?e.target.closest(".rg-toggle"):null;
+        if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();t.click();}
+    });
     p.addEventListener("click",e=>{
         const b=e.target.closest("button,.rg-toggle");
         if(!b) return;
@@ -844,6 +885,11 @@ const buildPanel=()=>{
         if(act==="mark") return ((macro?stopMarkAll():startMarkAll()),sync());
         if(act==="detect"){
             if(b.disabled) return msgStatus(ptBr?"Detect Unfollowers desativado.":"Detect Unfollowers disabled.");
+            if(typeof GETFL==="function"&&!getLocalUpstreamCode()){
+                msgStatus(ptBr?"Código do projeto ainda não instalado.":"Project code not installed yet.",6000);
+                checkUpstreamUpdates(false);
+                return;
+            }
             watchRunScan();
             if(typeof GETFL!=="function") return msgStatus(ptBr?"GETFL() não encontrado.":"GETFL() not found.");
             try{GETFL()}catch{}
@@ -874,20 +920,22 @@ const buildPanel=()=>{
         if(!dragging) return;
         e.preventDefault();
     };
+    const blockKeys=ev=>{
+        if(!dragging) return;
+        const k=ev.key;
+        if(k==="ArrowUp"||k==="ArrowDown"||k==="PageUp"||k==="PageDown"||k==="Home"||k==="End"||k===" "){ev.preventDefault();}
+    };
     const setScrollBlock=on=>{
         if(on===blockOn) return;
         blockOn=on;
         if(on){
             window.addEventListener("wheel",blockScroll,{passive:false});
             window.addEventListener("touchmove",blockScroll,{passive:false});
-            window.addEventListener("keydown",ev=>{
-                if(!dragging) return;
-                const k=ev.key;
-                if(k==="ArrowUp"||k==="ArrowDown"||k==="PageUp"||k==="PageDown"||k==="Home"||k==="End"||k===" "){ev.preventDefault();}
-            },{passive:false});
+            window.addEventListener("keydown",blockKeys,{passive:false});
         }else{
             window.removeEventListener("wheel",blockScroll,{passive:false});
             window.removeEventListener("touchmove",blockScroll,{passive:false});
+            window.removeEventListener("keydown",blockKeys,{passive:false});
         }
     };
     head.addEventListener("pointerdown",ev=>{
@@ -911,17 +959,21 @@ const buildPanel=()=>{
         const y=clamp(ev.clientY-dy,8,vh-h-8);
         p.style.left=`${x}px`;
         p.style.top=`${y}px`;
-        setPos(x,y);
     },{passive:false});
-    window.addEventListener("pointerup",()=>{
+    const endDrag=()=>{
         if(!dragging) return;
         dragging=false;
         setScrollBlock(false);
         const x=parseFloat(p.style.left),y=parseFloat(p.style.top);
         if(Number.isFinite(x)&&Number.isFinite(y)) setPos(x,y);
-    });
-    setZoomText=on=>{const btn=p.querySelector('[data-act="zoom"]');if(btn) btn.textContent=on?(ptBr?"Zoom out: LIGADO":"Zoom out: ON"):(ptBr?"Zoom out painel":"Zoom out panel");};
+    };
+    window.addEventListener("pointerup",endDrag);
+    window.addEventListener("pointercancel",endDrag);
+    window.addEventListener("blur",endDrag);
+    setZoomText=on=>{const btn=p.querySelector('[data-act="zoom"]');if(!btn) return;btn.textContent=ptBr?("Zoom out: "+(on?"Ligado":"Desligado")):("Zoom out: "+(on?"On":"Off"));btn.classList.toggle("rg-on",!!on);};
+    setScrollUpText=on=>{const btn=p.querySelector('[data-act="scrollup"]');if(!btn) return;btn.textContent=ptBr?("Scroll up: "+(on?"Ligado":"Desligado")):("Scroll up: "+(on?"On":"Off"));btn.classList.toggle("rg-on",!!on);};
     setZoomText(localStorage.getItem(LS.zoom)==="true");
+    setScrollUpText(localStorage.getItem(LS.scrollUp)!=="false");
     clampInto();
     sync();
     rgUpdLast=getUpdLast();
@@ -929,7 +981,15 @@ const buildPanel=()=>{
 };
 ensureApp();
 esperaGatilho();
-new MutationObserver(()=>{ensureZoom()}).observe(document,{childList:true,subtree:true});
+let rgMutTimer=0;
+new MutationObserver(()=>{
+    if(rgMutTimer) return;
+    rgMutTimer=setTimeout(()=>{
+        rgMutTimer=0;
+        if(document.body&&!document.getElementById("rg-floating-panel")) ensureApp();
+        ensureZoom();
+    },400);
+}).observe(document,{childList:true,subtree:true});
 // Verifica o Gist do userscript e o código publicado do projeto original a cada 1 hora.
 // A comparação do projeto é feita pelo conteúdo integral do bundle, mesmo sem mudança de versão.
 (()=>{
