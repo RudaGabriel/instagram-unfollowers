@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.4.2
+// @version      8.4.3
 // @description  insert the script created by @davidarroyo1234 / to check who doesn't follow you back
 // @author       Ruda Gabriel
 // @license      MIT
@@ -22,15 +22,11 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.4.2:
-// - Corrigido: o painel não aparecia quando a página ainda não tinha body no carregamento; agora é recriado se sumir.
-// - Corrigido: o follow contínuo recarregava a página após 1s sem imagem e fora de /explore/people/; agora espera 15s e só ali.
-// - Corrigido: o anti-ads escondia posts comuns com "promoção" na legenda; agora só pega o rótulo de patrocinado.
-// - Corrigido: nomes vindos do Instagram eram inseridos como HTML nos alertas; agora são escapados.
-// - Corrigido: arrastar o painel acumulava listeners e podia travar a rolagem se o arraste fosse cancelado.
-// - Corrigido: leitura corrompida do localStorage, espaços no fim do bundle e falhas HTTP da checagem de versão quebravam a verificação.
-// - Melhorado: Detectar Unfollowers avisa e oferece a atualização quando o código do projeto ainda não está instalado.
-// - Melhorado: menos trabalho por mutação da página, diálogo fecha com Esc, botões com foco visível e estados Ligado/Desligado padronizados.
+// Changelog v8.4.3:
+// - Redesign completo: painel, botões, switch, barra de status, toasts, diálogo e botão de voltar ao topo com visual novo.
+// - Todos os ícones agora são SVGs de um único conjunto padronizado (traço 1.8, 24x24, currentColor); emojis e glifos removidos.
+// - Toasts por tipo (sucesso, erro, aviso, info, atualização), com botão fechar, barra de tempo que pausa no hover e "Limpar tudo".
+// - Diálogo com ícone por tipo e botão de confirmação em destaque; aviso de risco do follow em tom de alerta.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -40,6 +36,42 @@ const ptBr=idioma.toLowerCase().startsWith("pt-br");
 // Inicializa rgStatusMsg com o idioma correto (ptBr definido antes do let acima)
 rgStatusMsg=ptBr?"Pronto":"Ready";
 const rgEsc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RG_SVG={
+    logo:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+    refresh:'<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 4v5h-5"/>',
+    minus:'<path d="M5 12h14"/>',
+    expand:'<path d="M15 4h5v5"/><path d="M9 20H4v-5"/><path d="M20 4l-6 6"/><path d="M4 20l6-6"/>',
+    userX:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 9l4.5 4.5"/><path d="M21.5 9L17 13.5"/>',
+    userPlus:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6"/><path d="M16 11h6"/>',
+    checkSquare:'<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.2l2.8 2.8L16 9.5"/>',
+    stop:'<rect x="6" y="6" width="12" height="12" rx="2.5"/>',
+    zoomOut:'<circle cx="11" cy="11" r="6.5"/><path d="M20.5 20.5l-4.8-4.8"/><path d="M8.2 11h5.6"/>',
+    arrowUp:'<path d="M12 19V5"/><path d="M5.5 11.5L12 5l6.5 6.5"/>',
+    shield:'<path d="M12 3l7.5 3v5.6c0 4.6-3.2 7.9-7.5 9.4-4.3-1.5-7.5-4.8-7.5-9.4V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+    download:'<path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/>',
+    checkCircle:'<circle cx="12" cy="12" r="9"/><path d="M8.2 12.4l2.6 2.6 5-5.2"/>',
+    xCircle:'<circle cx="12" cy="12" r="9"/><path d="M9.2 9.2l5.6 5.6"/><path d="M14.8 9.2l-5.6 5.6"/>',
+    alert:'<path d="M10.3 4.2L2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/><path d="M12 17h.01"/>',
+    info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
+    close:'<path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/>',
+    trash:'<path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7"/><path d="M9 7V4.5h6V7"/>'
+};
+const rgSvg=(name,size=16)=>`<svg class="rg-svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${RG_SVG[name]||RG_SVG.info}</svg>`;
+const RG_KIND_ICON={success:"checkCircle",error:"xCircle",warn:"alert",info:"info",update:"download"};
+const rgSetBtn=(btn,label,icon)=>{
+    if(!btn) return;
+    let l=btn.querySelector(".rg-lbl");
+    if(!l){btn.textContent="";l=document.createElement("span");l.className="rg-lbl";btn.appendChild(l);}
+    if(l.textContent!==label) l.textContent=label;
+    if(icon&&btn.dataset.rgIcon!==icon){
+        btn.dataset.rgIcon=icon;
+        const tmp=document.createElement("span");
+        tmp.innerHTML=rgSvg(icon);
+        const n=tmp.firstElementChild;
+        const old=btn.querySelector(".rg-svg");
+        if(old) old.replaceWith(n); else btn.insertBefore(n,l);
+    }
+};
 const LS={seguir:"SeguindoAsContas",zoom:"zoomoutpanel",panelPos:"rg_panel_pos",panelMin:"rg_panel_min",updLast:"rg_upd_last_check",scrollUp:"rg_scroll_up"};
 const VERSION=GM_info?.script?.version||"0";
 const GIST_RAW="https://gist.github.com/RudaGabriel/50499db214cfdf871696c0b410c73e2c/raw/instagram-dfyb.user.js";
@@ -69,14 +101,14 @@ const checkUpstreamUpdates=(silent=true)=>{
         rgUpstreamLock=false;
         if(!ok){
             setUpstreamState({at:Date.now(),err:error||"network"});
-            if(!silent) showCascadeAlert(ptBr?"❌ Não foi possível verificar o código original do Instagram Unfollowers.":"❌ Could not check the original Instagram Unfollowers code.");
+            if(!silent) showCascadeAlert(ptBr?"Não foi possível verificar o código original do Instagram Unfollowers.":"Could not check the original Instagram Unfollowers code.","error");
             panelApi?.sync?.();
             return;
         }
         const local=getLocalUpstreamCode();
         if(!remote){
             setUpstreamState({at:Date.now(),err:"extract"});
-            if(!silent) showCascadeAlert(ptBr?"❌ Não consegui extrair o código local ou remoto para comparar.":"❌ Could not extract the local or remote code for comparison.");
+            if(!silent) showCascadeAlert(ptBr?"Não consegui extrair o código local ou remoto para comparar.":"Could not extract the local or remote code for comparison.","error");
             panelApi?.sync?.();
             return;
         }
@@ -88,12 +120,12 @@ const checkUpstreamUpdates=(silent=true)=>{
         if(available){
             if(previous.remoteHash!==remoteHash||!silent){
                 setUpstreamState({at:Date.now(),localHash,remoteHash,available,err:"",promptedHash:remoteHash});
-                showNeonAlert(ptBr?`🚀 Uma atualização do projeto original foi detectada.<br><br>Código instalado: ${localHash}<br>Código publicado: ${remoteHash}<br><br>Deseja montar seu userscript com o novo código, preservando suas personalizações?`:`🚀 An update to the original project was detected.<br><br>Installed code: ${localHash}<br>Published code: ${remoteHash}<br><br>Build your userscript with the new code while preserving your customizations?`,{confirm:ptBr?"Atualizar meu script":"Update my script",cancel:ptBr?"Depois":"Later"},accepted=>{if(accepted) buildAndPublishUpstreamUpdate(remoteHash)});
+                showNeonAlert(ptBr?`Uma atualização do projeto original foi detectada.<br><br>Código instalado: ${localHash}<br>Código publicado: ${remoteHash}<br><br>Deseja montar seu userscript com o novo código, preservando suas personalizações?`:`An update to the original project was detected.<br><br>Installed code: ${localHash}<br>Published code: ${remoteHash}<br><br>Build your userscript with the new code while preserving your customizations?`,{variant:"update",confirm:ptBr?"Atualizar meu script":"Update my script",cancel:ptBr?"Depois":"Later"},accepted=>{if(accepted) buildAndPublishUpstreamUpdate(remoteHash)});
             }else if(!silent){
-                showCascadeAlert(ptBr?`⚠️ A atualização do projeto já foi detectada.<br>Código publicado: ${remoteHash}`:`⚠️ The project update was already detected.<br>Published code: ${remoteHash}`);
+                showCascadeAlert(ptBr?`A atualização do projeto já foi detectada.<br>Código publicado: ${remoteHash}`:`The project update was already detected.<br>Published code: ${remoteHash}`,"warn");
             }
         }else if(!silent){
-            showCascadeAlert(ptBr?`✅ Seu código corresponde ao projeto publicado.<br>Identificador: ${localHash}`:`✅ Your code matches the published project.<br>Identifier: ${localHash}`);
+            showCascadeAlert(ptBr?`Seu código corresponde ao projeto publicado.<br>Identificador: ${localHash}`:`Your code matches the published project.<br>Identifier: ${localHash}`,"success");
         }
         panelApi?.sync?.();
     };
@@ -128,13 +160,13 @@ const openUpdatedUserscript=(url,label)=>{
     if(!/^https:\/\//i.test(url)) return false;
     if(typeof GM_openInTab==="function") GM_openInTab(url,{active:true,insert:true});
     else window.open(url,"_blank","noopener");
-    showCascadeAlert(ptBr?`✅ Userscript atualizado publicado em ${label}.<br>Abrindo o instalador do Tampermonkey...`:`✅ Updated userscript published through ${label}.<br>Opening the Tampermonkey installer...`);
+    showCascadeAlert(ptBr?`Userscript atualizado publicado em ${label}.<br>Abrindo o instalador do Tampermonkey...`:`Updated userscript published through ${label}.<br>Opening the Tampermonkey installer...`,"success");
     return true;
 };
 const fallbackGitHubActions=async expectedHash=>{
     const configured=GH_ACTIONS_RUN_URL.includes("/RudaGabriel/instagram-unfollowers-updater/")&&GH_ACTIONS_STATUS_URL.includes("/RudaGabriel/instagram-unfollowers-updater/");
     if(!configured){
-        showCascadeAlert(ptBr?"❌ A atualização via GitHub Actions ainda não está configurada.":"❌ The GitHub Actions update is not configured.");
+        showCascadeAlert(ptBr?"A atualização via GitHub Actions ainda não está configurada.":"The GitHub Actions update is not configured.","error");
         return;
     }
     const readStatus=async()=>{
@@ -155,7 +187,7 @@ const fallbackGitHubActions=async expectedHash=>{
         return openUpdatedUserscript(GIST_RAW,"Gist principal");
     };
     if(openFromStatus(await readStatus())||await openFromMainGist()) return;
-    showNeonAlert(ptBr?`A atualização ainda não foi publicada no Gist.<br><br>Ela é montada pelo GitHub Actions. Na aba que será aberta, entre em <b>Actions</b> e clique em <b>Run workflow</b>. O token fica somente nos Secrets do GitHub; o userscript não recebe nem envia esse segredo.<br><br>Depois, esta página verificará o resultado automaticamente por até 10 minutos.`:`The update has not been published to the Gist yet.<br><br>It is built by GitHub Actions. In the tab that opens, go to <b>Actions</b> and click <b>Run workflow</b>. The token stays in GitHub Secrets; the userscript never receives or sends it.<br><br>This page will check for the result automatically for up to 10 minutes.`,{confirm:ptBr?"Abrir GitHub Actions":"Open GitHub Actions",cancel:ptBr?"Cancelar":"Cancel"},accepted=>{
+    showNeonAlert(ptBr?`A atualização ainda não foi publicada no Gist.<br><br>Ela é montada pelo GitHub Actions. Na aba que será aberta, entre em <b>Actions</b> e clique em <b>Run workflow</b>. O token fica somente nos Secrets do GitHub; o userscript não recebe nem envia esse segredo.<br><br>Depois, esta página verificará o resultado automaticamente por até 10 minutos.`:`The update has not been published to the Gist yet.<br><br>It is built by GitHub Actions. In the tab that opens, go to <b>Actions</b> and click <b>Run workflow</b>. The token stays in GitHub Secrets; the userscript never receives or sends it.<br><br>This page will check for the result automatically for up to 10 minutes.`,{variant:"info",confirm:ptBr?"Abrir GitHub Actions":"Open GitHub Actions",cancel:ptBr?"Cancelar":"Cancel"},accepted=>{
         if(!accepted) return;
         if(typeof GM_openInTab==="function") GM_openInTab(GH_ACTIONS_RUN_URL,{active:true,insert:true});
         else window.open(GH_ACTIONS_RUN_URL,"_blank","noopener");
@@ -164,7 +196,7 @@ const fallbackGitHubActions=async expectedHash=>{
             const status=await readStatus();
             if(openFromStatus(status)||await openFromMainGist()) return;
             if(Date.now()-started>=10*60*1000){
-                showCascadeAlert(ptBr?"⏱️ Ainda não recebi o resultado do GitHub Actions. Confira se o workflow foi executado e se o GIST_TOKEN está configurado.":"⏱️ I haven't received the GitHub Actions result. Check that the workflow ran and GIST_TOKEN is configured.");
+                showCascadeAlert(ptBr?"Ainda não recebi o resultado do GitHub Actions. Confira se o workflow foi executado e se o GIST_TOKEN está configurado.":"I haven't received the GitHub Actions result. Check that the workflow ran and GIST_TOKEN is configured.","warn");
                 return;
             }
             setTimeout(poll,12000);
@@ -182,60 +214,111 @@ const buildAndPublishUpstreamUpdate=async expectedHash=>{
     try{upstream=source.ok?extractUpstreamCode(source.responseText):""}catch(e){upstream=""}
     if(!upstream||hashUpstreamCode(upstream)!==expectedHash){
         release();
-        showCascadeAlert(ptBr?"❌ O código original mudou durante a preparação. Verifique novamente.":"❌ The upstream code changed while preparing. Check again.");
+        showCascadeAlert(ptBr?"O código original mudou durante a preparação. Verifique novamente.":"The upstream code changed while preparing. Check again.","error");
         return;
     }
     release();
     await fallbackGitHubActions(expectedHash);
 };
 const css=`
-#rg-floating-panel{z-index:2147483646;position:fixed;top:90px;left:24px;width:320px;max-width:calc(100vw - 32px);border-radius:14px;background:rgba(15,23,42,.86);backdrop-filter:blur(10px);border:1px solid rgba(0,255,255,.22);box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 26px rgba(0,255,255,.15);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#e5e7eb;overflow:hidden;user-select:none}
+#rg-floating-panel,#rg-toasts,.rg-modal-overlay,.scrollRGup{--rg-a1:#6366f1;--rg-a2:#8b5cf6;--rg-bg:rgba(17,17,23,.9);--rg-card:rgba(255,255,255,.035);--rg-line:rgba(255,255,255,.08);--rg-line2:rgba(255,255,255,.14);--rg-text:#ececf1;--rg-muted:#9a9aa8;--rg-font:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.rg-svg{display:block;flex:0 0 auto}
+.rg-t-success{--t-fg:#34d399;--t-bg:rgba(52,211,153,.14)}
+.rg-t-error{--t-fg:#f87171;--t-bg:rgba(248,113,113,.14)}
+.rg-t-warn{--t-fg:#fbbf24;--t-bg:rgba(251,191,36,.14)}
+.rg-t-info{--t-fg:#818cf8;--t-bg:rgba(129,140,248,.14)}
+.rg-t-update{--t-fg:#c4b5fd;--t-bg:rgba(139,92,246,.18)}
+#rg-floating-panel{z-index:2147483646;position:fixed;top:90px;left:24px;width:300px;max-width:calc(100vw - 32px);border-radius:18px;background:var(--rg-bg);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border:1px solid var(--rg-line);box-shadow:0 22px 50px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.05);font-family:var(--rg-font);font-size:13px;color:var(--rg-text);overflow:hidden;user-select:none;-webkit-font-smoothing:antialiased}
 #rg-floating-panel *{box-sizing:border-box}
-#rg-floating-panel .rg-head{display:flex;align-items:center;gap:10px;padding:12px 12px;background:linear-gradient(135deg,rgba(0,255,255,.10),rgba(255,0,255,.06));border-bottom:1px solid rgba(255,255,255,.06);cursor:grab}
+#rg-floating-panel button{font-family:inherit}
+#rg-floating-panel .rg-head{display:flex;align-items:center;gap:10px;padding:12px 10px 12px 12px;border-bottom:1px solid var(--rg-line);cursor:grab}
 #rg-floating-panel .rg-head:active{cursor:grabbing}
-#rg-floating-panel .rg-dot{width:10px;height:10px;border-radius:50%;background:#0ff;box-shadow:0 0 14px rgba(0,255,255,.55)}
-#rg-floating-panel .rg-title{font-weight:700;letter-spacing:.2px;font-size:13px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#rg-floating-panel .rg-mini{display:flex;gap:6px;flex:0 0 auto;margin-left:auto}
-#rg-floating-panel .rg-iconbtn{width:30px;height:30px;border-radius:10px;border:1px solid rgba(255,255,255,.10);background:rgba(2,6,23,.55);display:grid;place-items:center;color:#e5e7eb;cursor:pointer;transition:transform .15s ease,background .15s ease,border-color .15s ease;flex:0 0 auto}
-#rg-floating-panel .rg-iconbtn:hover{transform:translateY(-1px);background:rgba(2,6,23,.8);border-color:rgba(0,255,255,.35)}
-#rg-floating-panel .rg-updicon{display:inline-block;line-height:1;transform-origin:50% 50%}
-#rg-floating-panel .rg-updicon.rg-spin{animation:rgspin .85s linear infinite}
+#rg-floating-panel .rg-brand{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--rg-a1),var(--rg-a2));box-shadow:0 4px 14px rgba(139,92,246,.35);flex:0 0 auto}
+#rg-floating-panel .rg-titlewrap{flex:1;min-width:0;line-height:1.2}
+#rg-floating-panel .rg-title{font-weight:650;font-size:13.5px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rg-floating-panel .rg-sub{font-size:11px;color:var(--rg-muted)}
+#rg-floating-panel .rg-mini{display:flex;gap:2px;flex:0 0 auto;margin-left:auto}
+#rg-floating-panel .rg-iconbtn{width:30px;height:30px;border-radius:9px;border:0;background:transparent;color:var(--rg-muted);display:grid;place-items:center;cursor:pointer;transition:background .15s ease,color .15s ease}
+#rg-floating-panel .rg-iconbtn:hover{background:rgba(255,255,255,.07);color:var(--rg-text)}
+#rg-floating-panel .rg-updicon{display:grid;place-items:center;transform-origin:50% 50%}
+#rg-floating-panel .rg-updicon.rg-spin{animation:rgspin .9s linear infinite}
 @keyframes rgspin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 #rg-floating-panel .rg-body{padding:12px;display:flex;flex-direction:column;gap:10px}
 #rg-floating-panel.rg-min .rg-body{display:none}
-#rg-floating-panel.rg-rowmin{width:84px}
-#rg-floating-panel.rg-rowmin .rg-title{display:none}
-#rg-floating-panel.rg-rowmin .rg-dot{display:none}
+#rg-floating-panel.rg-rowmin{width:auto}
+#rg-floating-panel.rg-rowmin .rg-head{border-bottom:0;padding:8px}
+#rg-floating-panel.rg-rowmin .rg-titlewrap{display:none}
+#rg-floating-panel .rg-statusbar{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:12px;background:var(--rg-card);border:1px solid var(--rg-line);font-size:12px}
+#rg-floating-panel .rg-led{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.16);flex:0 0 auto}
+#rg-floating-panel .rg-led.rg-busy{background:#fbbf24;box-shadow:0 0 0 3px rgba(251,191,36,.18);animation:rgpulse 1.4s ease-in-out infinite}
+@keyframes rgpulse{50%{opacity:.45}}
+#rg-floating-panel .rg-status{font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #rg-floating-panel .rg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#rg-floating-panel .rg-btn{border-radius:12px;border:1px solid rgba(255,255,255,.10);background:rgba(2,6,23,.45);color:#e5e7eb;padding:10px 10px;font-size:12px;font-weight:650;cursor:pointer;transition:transform .15s ease,background .15s ease,border-color .15s ease,filter .15s ease}
-#rg-floating-panel .rg-btn:hover{transform:translateY(-1px);background:rgba(2,6,23,.75);border-color:rgba(0,255,255,.28)}
-#rg-floating-panel .rg-btn:active{transform:translateY(0);filter:brightness(.92)}
-#rg-floating-panel .rg-btn.rg-danger{border-color:rgba(255,100,100,.22)}
-#rg-floating-panel .rg-btn.rg-danger:hover{border-color:rgba(255,100,100,.42)}
-#rg-floating-panel .rg-btn:disabled{opacity:.55;cursor:not-allowed;filter:saturate(.75)}
-#rg-floating-panel .rg-btn:disabled:hover{transform:none;background:rgba(2,6,23,.45);border-color:rgba(255,255,255,.10)}
-#rg-floating-panel .rg-row{display:flex;gap:8px;align-items:center}
-#rg-floating-panel .rg-pill{flex:1;display:flex;gap:8px;align-items:center;border:1px solid rgba(255,255,255,.10);background:rgba(2,6,23,.35);padding:9px 10px;border-radius:12px}
-#rg-floating-panel .rg-pill b{font-size:12px}
-#rg-floating-panel .rg-pill span{font-size:11px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#rg-floating-panel .rg-toggle{width:46px;height:28px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(2,6,23,.55);position:relative;cursor:pointer;flex:0 0 auto}
-#rg-floating-panel .rg-toggle:before{content:"";position:absolute;top:50%;left:4px;transform:translateY(-50%);width:20px;height:20px;border-radius:50%;background:#94a3b8;transition:left .18s ease,background .18s ease,box-shadow .18s ease}
-#rg-floating-panel .rg-toggle.rg-on{border-color:rgba(0,255,255,.30);background:rgba(0,255,255,.08)}
-#rg-floating-panel .rg-toggle.rg-on:before{left:22px;background:#0ff;box-shadow:0 0 16px rgba(0,255,255,.55)}
-#rg-floating-panel .rg-small{font-size:11px;opacity:.85;line-height:1.3}
-.scrollRGup{position:fixed;bottom:20px;right:20px;width:50px;height:50px;background:linear-gradient(45deg,#282828,#444);border-radius:50%;display:flex;justify-content:center;align-items:center;cursor:pointer;opacity:0;transform:translateY(30px);transition:opacity .6s ease,transform .6s ease;box-shadow:0 5px 15px rgba(0,0,0,.4);z-index:2147483646}
+#rg-floating-panel .rg-btn{display:flex;align-items:center;gap:8px;min-height:40px;padding:9px 11px;border-radius:12px;border:1px solid var(--rg-line);background:rgba(255,255,255,.04);color:var(--rg-text);font-size:12px;font-weight:550;text-align:left;cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .12s ease,filter .15s ease}
+#rg-floating-panel .rg-btn .rg-svg{color:var(--rg-muted);transition:color .15s ease}
+#rg-floating-panel .rg-btn:hover{background:rgba(255,255,255,.07);border-color:var(--rg-line2)}
+#rg-floating-panel .rg-btn:hover .rg-svg{color:var(--rg-text)}
+#rg-floating-panel .rg-btn:active{transform:scale(.98)}
+#rg-floating-panel .rg-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rg-floating-panel .rg-btn.rg-primary{grid-column:1/-1;justify-content:center;font-weight:600;font-size:12.5px;color:#fff;border-color:transparent;background:linear-gradient(135deg,var(--rg-a1),var(--rg-a2));box-shadow:0 8px 20px rgba(139,92,246,.28)}
+#rg-floating-panel .rg-btn.rg-primary .rg-svg{color:#fff}
+#rg-floating-panel .rg-btn.rg-primary:hover{filter:brightness(1.08)}
+#rg-floating-panel .rg-btn.rg-on{background:rgba(139,92,246,.12);border-color:rgba(139,92,246,.38)}
+#rg-floating-panel .rg-btn.rg-on .rg-svg{color:#c4b5fd}
+#rg-floating-panel .rg-btn.rg-danger{background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.32)}
+#rg-floating-panel .rg-btn.rg-danger .rg-svg{color:#fca5a5}
+#rg-floating-panel .rg-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;filter:none}
+#rg-floating-panel .rg-setting{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--rg-card);border:1px solid var(--rg-line)}
+#rg-floating-panel .rg-setting-ico{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(139,92,246,.14);color:#c4b5fd;flex:0 0 auto}
+#rg-floating-panel .rg-setting-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#rg-floating-panel .rg-setting-txt b{font-size:12px;font-weight:600}
+#rg-floating-panel .rg-setting-txt span{font-size:11px;color:var(--rg-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rg-floating-panel .rg-link{color:#c4b5fd;font-weight:600;text-decoration:none;margin-left:4px}
+#rg-floating-panel .rg-link:hover{text-decoration:underline}
+#rg-floating-panel .rg-toggle{width:38px;height:22px;border-radius:999px;background:rgba(255,255,255,.14);position:relative;cursor:pointer;flex:0 0 auto;transition:background .2s ease}
+#rg-floating-panel .rg-toggle:before{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+#rg-floating-panel .rg-toggle.rg-on{background:linear-gradient(135deg,var(--rg-a1),var(--rg-a2))}
+#rg-floating-panel .rg-toggle.rg-on:before{transform:translateX(16px)}
+#rg-floating-panel .rg-small{font-size:11px;color:var(--rg-muted);line-height:1.5;padding:0 2px}
+#rg-floating-panel .rg-small code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10.5px;padding:1px 5px;border-radius:5px;background:rgba(255,255,255,.07);color:var(--rg-text)}
+#rg-floating-panel .rg-btn:focus-visible,#rg-floating-panel .rg-iconbtn:focus-visible,#rg-floating-panel .rg-toggle:focus-visible,.scrollRGup:focus-visible,.rg-toast-x:focus-visible,.rg-toasts-clear:focus-visible,.rg-modal button:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+.scrollRGup{position:fixed;bottom:22px;right:22px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;background:var(--rg-bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--rg-line2);box-shadow:0 10px 26px rgba(0,0,0,.4);opacity:0;transform:translateY(16px);transition:opacity .3s ease,transform .3s ease,background .15s ease;z-index:2147483646}
 .scrollRGup.show{opacity:1;transform:translateY(0)}
-.scrollRGup.hide{opacity:0;transform:translateY(30px)}
-.scrollRGup:hover{transform:scale(1.1);box-shadow:0 8px 20px rgba(255,255,255,.2)}
-.scrollRGup:active{transform:scale(.95)}
-.scrollRGup svg{width:24px;height:24px;stroke:#fff}
+.scrollRGup.hide{opacity:0;transform:translateY(16px);pointer-events:none}
+.scrollRGup:hover{background:linear-gradient(135deg,var(--rg-a1),var(--rg-a2))}
+.scrollRGup:active{transform:scale(.94)}
+#rg-toasts{position:fixed;top:16px;right:16px;z-index:2147483647;display:flex;flex-direction:column;gap:10px;width:min(370px,calc(100vw - 32px));pointer-events:none;font-family:var(--rg-font)}
+.rg-toasts-clear{align-self:flex-end;pointer-events:auto;display:none;gap:6px;align-items:center;padding:6px 11px;border-radius:999px;border:1px solid var(--rg-line2);background:var(--rg-bg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#c7c7d1;font:600 12px var(--rg-font);cursor:pointer;transition:color .15s ease,border-color .15s ease}
+.rg-toasts-clear:hover{color:#fff;border-color:rgba(255,255,255,.24)}
+.rg-toast{pointer-events:auto;position:relative;display:flex;gap:11px;align-items:flex-start;padding:12px 10px 14px 12px;border-radius:14px;background:rgba(20,20,27,.94);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border:1px solid var(--rg-line);box-shadow:0 14px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.04);color:var(--rg-text);font-size:12.5px;line-height:1.5;overflow:hidden;animation:rgtoastin .32s cubic-bezier(.2,.8,.2,1);-webkit-font-smoothing:antialiased}
+.rg-toast.rg-out{animation:rgtoastout .24s ease forwards}
+@keyframes rgtoastin{from{opacity:0;transform:translateX(24px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes rgtoastout{to{opacity:0;transform:translateX(24px) scale(.98)}}
+.rg-toast-ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--t-bg);color:var(--t-fg);flex:0 0 auto}
+.rg-toast-msg{flex:1;min-width:0;padding-top:5px;word-wrap:break-word;overflow-wrap:anywhere}
+.rg-toast-msg b{font-weight:650;color:#fff}
+.rg-toast-msg a{color:#a5b4fc;text-decoration:underline;text-underline-offset:2px}
+.rg-toast-x{width:26px;height:26px;border-radius:8px;border:0;background:transparent;color:#8b8b98;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;transition:background .15s ease,color .15s ease}
+.rg-toast-x:hover{background:rgba(255,255,255,.07);color:#fff}
+.rg-toast-bar{position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--t-fg);opacity:.6;transform-origin:left center;animation:rgtoastbar linear forwards}
+@keyframes rgtoastbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.rg-modal-overlay{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,8,12,.58);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-family:var(--rg-font);animation:rgfade .2s ease}
+@keyframes rgfade{from{opacity:0}}
+.rg-modal{width:min(440px,100%);border-radius:18px;background:#15151c;border:1px solid var(--rg-line);box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05);padding:22px;color:var(--rg-text);text-align:left;animation:rgpop .26s cubic-bezier(.2,.8,.2,1);-webkit-font-smoothing:antialiased}
+@keyframes rgpop{from{opacity:0;transform:translateY(8px) scale(.97)}}
+.rg-modal-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--t-bg);color:var(--t-fg);margin-bottom:14px}
+.rg-modal-msg{font-size:13.5px;line-height:1.6;color:#d4d4dc}
+.rg-modal-msg b{color:#fff;font-weight:650}
+.rg-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:22px;flex-wrap:wrap}
+.rg-modal-actions button{min-height:38px;padding:0 16px;border-radius:11px;font:600 13px var(--rg-font);cursor:pointer;transition:background .15s ease,filter .15s ease,border-color .15s ease}
+.rg-modal-cancel{background:transparent;color:#c7c7d1;border:1px solid var(--rg-line2)}
+.rg-modal-cancel:hover{background:rgba(255,255,255,.06);color:#fff}
+.rg-modal-confirm{border:0;color:#fff;background:linear-gradient(135deg,var(--rg-a1),var(--rg-a2));box-shadow:0 8px 20px rgba(139,92,246,.3)}
+.rg-modal-confirm:hover{filter:brightness(1.08)}
+.rg-modal.rg-t-warn .rg-modal-confirm{background:linear-gradient(135deg,#f59e0b,#ef4444);box-shadow:0 8px 20px rgba(239,68,68,.28)}
 article.results-container .result-item.reduzed{zoom:70%;}
 article[data-rg-adhide="1"]{display:none!important;}
-#rg-floating-panel .rg-btn.rg-on{border-color:rgba(0,255,255,.28);background:rgba(0,255,255,.08)}
-#rg-floating-panel .rg-btn.rg-on:hover{border-color:rgba(0,255,255,.45)}
-#rg-floating-panel .rg-grid .rg-btn:last-child:nth-child(odd){grid-column:1/-1}
-#rg-floating-panel .rg-btn:focus-visible,#rg-floating-panel .rg-iconbtn:focus-visible,#rg-floating-panel .rg-toggle:focus-visible,.scrollRGup:focus-visible{outline:2px solid #0ff;outline-offset:2px}
-@media (prefers-reduced-motion:reduce){#rg-floating-panel *,.scrollRGup{transition:none!important}#rg-floating-panel .rg-updicon.rg-spin{animation:none;opacity:.5}}
+@media (prefers-reduced-motion:reduce){#rg-floating-panel *,.scrollRGup,.rg-toast,.rg-modal,.rg-modal-overlay{transition:none!important;animation-duration:.01ms!important}#rg-floating-panel .rg-updicon.rg-spin,#rg-floating-panel .rg-led.rg-busy{animation:none}.rg-toast-bar{display:none}}
 `;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const getPos=()=>{try{return JSON.parse(localStorage.getItem(LS.panelPos)||"{}")}catch{return{}}};
@@ -252,7 +335,7 @@ const msgStatus=(msg,holdMs=3000)=>{
 };
 const ensureStyle=()=>{if(document.querySelector("#rg-style")) return;const s=document.createElement("style");s.id="rg-style";s.textContent=css;(document.head||document.documentElement).appendChild(s);};
 const ensureZoom=()=>{const on=localStorage.getItem(LS.zoom)==="true";const resultados = document.querySelectorAll("article.results-container .result-item");resultados.forEach(e=>{e.classList.toggle("reduzed",on)});};
-const ensureScrollTop=()=>{let b=document.querySelector(".scrollRGup");if(!b){b=document.createElement("button");b.className="scrollRGup hide";b.type="button";b.setAttribute("aria-label",ptBr?"Voltar ao topo":"Back to top");b.innerHTML=`<svg viewBox="0 0 24 24" width="32" height="32" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>`;document.body.appendChild(b);}if(!b.dataset.rgInit){b.dataset.rgInit="1";b.dataset.rgvis="0";const update=()=>{const enabled=localStorage.getItem(LS.scrollUp)!=="false";if(!enabled){b.style.display="none";b.classList.add("hide");b.classList.remove("show");b.dataset.rgvis="0";return;}b.style.display="";const should=window.scrollY>200;const vis=b.dataset.rgvis==="1";if(should&&!vis){b.classList.add("show");b.classList.remove("hide");b.dataset.rgvis="1";}else if(!should&&vis){b.classList.add("hide");b.classList.remove("show");b.dataset.rgvis="0";}};b._rgUpdate=update;window.addEventListener("scroll",update,{passive:true});window.addEventListener("resize",update,{passive:true});b.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));}b._rgUpdate?.();};
+const ensureScrollTop=()=>{let b=document.querySelector(".scrollRGup");if(!b){b=document.createElement("button");b.className="scrollRGup hide";b.type="button";b.setAttribute("aria-label",ptBr?"Voltar ao topo":"Back to top");b.innerHTML=rgSvg("arrowUp",20);document.body.appendChild(b);}if(!b.dataset.rgInit){b.dataset.rgInit="1";b.dataset.rgvis="0";const update=()=>{const enabled=localStorage.getItem(LS.scrollUp)!=="false";if(!enabled){b.style.display="none";b.classList.add("hide");b.classList.remove("show");b.dataset.rgvis="0";return;}b.style.display="";const should=window.scrollY>200;const vis=b.dataset.rgvis==="1";if(should&&!vis){b.classList.add("show");b.classList.remove("hide");b.dataset.rgvis="1";}else if(!should&&vis){b.classList.add("hide");b.classList.remove("show");b.dataset.rgvis="0";}};b._rgUpdate=update;window.addEventListener("scroll",update,{passive:true});window.addEventListener("resize",update,{passive:true});b.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));}b._rgUpdate?.();};
 function wwm(s) {
     return new Promise(r => {
         if (document.querySelector(s)) return r();
@@ -311,77 +394,67 @@ function esperaGatilho() {
     })();
 }
 const cascadeAlertCache=new Set();
-function showCascadeAlert(message){
+function showCascadeAlert(message,type="info"){
     const msg=String(message||"").trim();
     if(!msg||cascadeAlertCache.has(msg)) return;
+    if(!document.body){setTimeout(()=>showCascadeAlert(message,type),300);return;}
     cascadeAlertCache.add(msg);
-    if(!document.querySelector("#cascade-alert-style")){
-        const style=document.createElement("style");
-        style.id="cascade-alert-style";
-        style.textContent=`
-        .cascade-alert{position:fixed;left:20px;background:#111827;border:1px solid rgba(0,255,255,.35);box-shadow:0 0 18px rgba(0,255,255,.18),0 22px 55px rgba(0,0,0,.55);padding:12px 10px;text-align:left;border-radius:10px;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#e5e7eb;z-index:2147483646;opacity:0;display:flex;align-items:center;animation:slide-in .35s forwards,fade-out .35s ease 14.65s forwards;word-wrap:break-word;max-width:min(520px, calc(100vw - 56px))}
-        .cascade-alert .message-cascade{font-size:12px;line-height:1.25}
-        .cascade-clear-btn{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#0ff;color:#000;border:1px solid rgba(0,0,0,.5);padding:9px 16px;font-weight:800;cursor:pointer;z-index:2147483646;border-radius:10px;box-shadow:0 0 18px rgba(0,255,255,.35)}
-        .cascade-clear-btn:hover{filter:brightness(.95)}
-        @keyframes slide-in{from{opacity:0;transform:translate(-120%,0)}to{opacity:1;transform:translate(0,0)}}
-        @keyframes fade-out{from{opacity:1}to{opacity:0;transform:translate(-120%,0)}}
-        `;
-        (document.head||document.documentElement).appendChild(style);
+    ensureStyle();
+    const kind=RG_KIND_ICON[type]?type:"info";
+    let wrap=document.getElementById("rg-toasts");
+    if(!wrap){
+        wrap=document.createElement("div");
+        wrap.id="rg-toasts";
+        wrap.setAttribute("aria-live","polite");
+        document.body.appendChild(wrap);
     }
-    if(!document.querySelector(".cascade-clear-btn")){
-        const clearButton=document.createElement("button");
-        clearButton.className="cascade-clear-btn";
-        clearButton.textContent=ptBr?"Limpar":"Clear";
-        clearButton.addEventListener("click",()=>{
-            document.querySelectorAll(".cascade-alert").forEach(el=>el.remove());
-            cascadeAlertCache.clear();
-            clearButton.style.display="none";
-        });
-        document.body.appendChild(clearButton);
+    let clear=wrap.querySelector(".rg-toasts-clear");
+    if(!clear){
+        clear=document.createElement("button");
+        clear.type="button";
+        clear.className="rg-toasts-clear";
+        clear.innerHTML=`${rgSvg("trash",14)}<span>${ptBr?"Limpar tudo":"Clear all"}</span>`;
+        clear.addEventListener("click",()=>wrap.querySelectorAll(".rg-toast").forEach(t=>t._rgClose?.()));
+        wrap.appendChild(clear);
     }
-    const alert=document.createElement("div");
-    alert.className="cascade-alert";
-    const formatted=msg.replace(/https?:\/\/[^\s<"']+/g,url=>`<a href="${url}" target="_blank" style="color:#0ff;text-decoration:underline">${url}</a>`);
-    alert.innerHTML=`<div class="message-cascade">${formatted}</div>`;
-    const position=()=>{
-        let offset=20;
-        document.querySelectorAll(".cascade-alert").forEach(el=>{el.style.top=`${offset}px`;offset+=el.offsetHeight+12;});
+    const DUR=15000;
+    const t=document.createElement("div");
+    t.className=`rg-toast rg-t-${kind}`;
+    t.setAttribute("role",kind==="error"?"alert":"status");
+    const formatted=msg.replace(/https?:\/\/[^\s<"']+/g,url=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
+    t.innerHTML=`<div class="rg-toast-ico">${rgSvg(RG_KIND_ICON[kind],16)}</div><div class="rg-toast-msg">${formatted}</div><button type="button" class="rg-toast-x" aria-label="${ptBr?"Fechar":"Close"}">${rgSvg("close",14)}</button><div class="rg-toast-bar"></div>`;
+    const bar=t.querySelector(".rg-toast-bar");
+    bar.style.animationDuration=`${DUR}ms`;
+    let remaining=DUR,started=0,timer=null,closed=false;
+    const syncClear=()=>{clear.style.display=wrap.querySelectorAll(".rg-toast:not(.rg-out)").length>1?"inline-flex":"none";};
+    const close=()=>{
+        if(closed) return;
+        closed=true;
+        clearTimeout(timer);
+        cascadeAlertCache.delete(msg);
+        t.classList.add("rg-out");
+        syncClear();
+        setTimeout(()=>{t.remove();if(!wrap.querySelector(".rg-toast")) wrap.remove();},240);
     };
-    const toggle=()=>{const b=document.querySelector(".cascade-clear-btn");if(b) b.style.display=document.querySelectorAll(".cascade-alert").length?"block":"none";};
-    document.body.appendChild(alert);
-    setTimeout(()=>{alert.remove();cascadeAlertCache.delete(msg);position();toggle();},15000);
-    position();
-    toggle();
+    const run=()=>{if(closed) return;started=Date.now();clearTimeout(timer);timer=setTimeout(close,remaining);bar.style.animationPlayState="running";};
+    const pause=()=>{if(closed) return;clearTimeout(timer);remaining=Math.max(0,remaining-(Date.now()-started));bar.style.animationPlayState="paused";};
+    t._rgClose=close;
+    t.addEventListener("mouseenter",pause);
+    t.addEventListener("mouseleave",run);
+    t.querySelector(".rg-toast-x").addEventListener("click",close);
+    wrap.insertBefore(t,clear.nextSibling);
+    run();
+    syncClear();
 }
-function showNeonAlert(message,buttonText={confirm:ptBr?"Continuar":"Continue",cancel:ptBr?"Cancelar":"Cancel"},callback){
-    if(!document.getElementById("rg-neon-style")){
-    const style=document.createElement("style");
-    style.id="rg-neon-style";
-    style.textContent=`
-    .alert-overlay{display:flex;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.78);z-index:2147483646;justify-content:center;align-items:center}
-    .alert-box{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#0b1220;border:1px solid rgba(0,255,255,.35);box-shadow:0 0 18px rgba(0,255,255,.22),0 25px 80px rgba(0,0,0,.65);padding:18px 16px;text-align:center;border-radius:14px;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#e5e7eb;max-width:min(520px, calc(100vw - 40px))}
-    .alert-box p{margin:0;font-size:13px;line-height:1.3}
-    .alert-buttons{display:flex;justify-content:center;gap:12px;margin-top:16px}
-    .alert-buttons button{background:#0ff;border:none;padding:9px 16px;color:#000;font-weight:900;border-radius:12px;cursor:pointer;transition:filter .15s ease,transform .15s ease}
-    .alert-buttons button:hover{filter:brightness(.95);transform:translateY(-1px)}
-    .alert-buttons .cancel-btn{background:transparent;color:#e5e7eb;border:1px solid rgba(255,255,255,.25)}
-    .alert-buttons button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-    `;
-    (document.head||document.documentElement).appendChild(style);
-    }
+function showNeonAlert(message,buttonText,callback){
+    const opts={confirm:ptBr?"Continuar":"Continue",cancel:ptBr?"Cancelar":"Cancel",variant:"info",...(buttonText||{})};
+    const kind=RG_KIND_ICON[opts.variant]?opts.variant:"info";
+    ensureStyle();
     const overlay=document.createElement("div");
-    overlay.className="alert-overlay";
-    overlay.innerHTML=`
-        <div class="alert-box">
-            <p>${message}</p>
-            <div class="alert-buttons">
-                <button class="confirm-btn">${buttonText.confirm}</button>
-                <button class="cancel-btn">${buttonText.cancel}</button>
-            </div>
-        </div>
-    `;
+    overlay.className="rg-modal-overlay";
     overlay.setAttribute("role","dialog");
     overlay.setAttribute("aria-modal","true");
+    overlay.innerHTML=`<div class="rg-modal rg-t-${kind}"><div class="rg-modal-ico">${rgSvg(RG_KIND_ICON[kind],20)}</div><div class="rg-modal-msg">${message}</div><div class="rg-modal-actions"><button type="button" class="rg-modal-cancel">${rgEsc(opts.cancel)}</button><button type="button" class="rg-modal-confirm">${rgEsc(opts.confirm)}</button></div></div>`;
     let fechado=false;
     const onKey=e=>{if(e.key==="Escape"){e.preventDefault();fechar(false);}};
     const fechar=ok=>{
@@ -391,12 +464,12 @@ function showNeonAlert(message,buttonText={confirm:ptBr?"Continuar":"Continue",c
         overlay.remove();
         try{if(typeof callback==="function") callback(ok)}catch(e){console.error(e)}
     };
-    overlay.querySelector(".confirm-btn").addEventListener("click",()=>fechar(true));
-    overlay.querySelector(".cancel-btn").addEventListener("click",()=>fechar(false));
+    overlay.querySelector(".rg-modal-confirm").addEventListener("click",()=>fechar(true));
+    overlay.querySelector(".rg-modal-cancel").addEventListener("click",()=>fechar(false));
     overlay.addEventListener("click",e=>{if(e.target===overlay) fechar(false);});
     document.addEventListener("keydown",onKey,true);
     (document.body||document.documentElement).appendChild(overlay);
-    overlay.querySelector(".confirm-btn").focus();
+    overlay.querySelector(".rg-modal-confirm").focus();
 }
 const waitForElement=(selector,timeout=120000)=>new Promise(resolve=>{
     const start=Date.now();
@@ -458,12 +531,12 @@ const startFollowLoop=()=>{
             return;
         }
         buttonDiv.click();
-        showCascadeAlert(ptBr?`Seguiu ou solicitou: ${rgEsc(nome)}<br>${rgEsc(urlpessoa||"")}`:`Followed or requested: ${rgEsc(nome)}<br>${rgEsc(urlpessoa||"")}`);
+        showCascadeAlert(ptBr?`Seguiu ou solicitou: ${rgEsc(nome)}<br>${rgEsc(urlpessoa||"")}`:`Followed or requested: ${rgEsc(nome)}<br>${rgEsc(urlpessoa||"")}`,"success");
     };
     if(!Working){
         showCascadeAlert(ptBr
-            ?"Função de follow habilitada... iniciando comandos<br>⏱️ Intervalo entre ações: <b>1 minuto</b>. Aguarde!"
-            :"Follow function enabled... starting commands<br>⏱️ Interval between actions: <b>1 minute</b>. Please wait!");
+            ?"Função de follow habilitada... iniciando comandos<br>Intervalo entre ações: <b>1 minuto</b>. Aguarde!"
+            :"Follow function enabled... starting commands<br>Interval between actions: <b>1 minute</b>. Please wait!","info");
     }
     if(!observer){
         let semImg=0;
@@ -514,7 +587,7 @@ const startMarkAll=()=>{
         }else if(current!==total&&proxima){
             proxima.click();
         }else{
-            showCascadeAlert(ptBr?"Todos foram marcados e não há mais páginas.":"All users have been marked and there are no more pages.");
+            showCascadeAlert(ptBr?"Todos foram marcados e não há mais páginas.":"All users have been marked and there are no more pages.","success");
             clearInterval(macro);
             macro=null;
             panelApi?.sync?.();
@@ -586,15 +659,15 @@ const checkUpdates=(silent=false)=>{
             // Checagem silenciosa: notifica APENAS se houver nova versão disponível
             if(!err&&remote){
                 const cmpSilent=compareVersion(remote,VERSION);
-                if(cmpSilent>0) showCascadeAlert(ptBr?`🚀 Atualização disponível!<br>Local: ${VERSION}<br>Remota: ${remote}<br>${GIST_RAW}`:`🚀 Update available!<br>Local: ${VERSION}<br>Remote: ${remote}<br>${GIST_RAW}`);
+                if(cmpSilent>0) showCascadeAlert(ptBr?`Atualização disponível!<br>Local: ${VERSION}<br>Remota: ${remote}<br>${GIST_RAW}`:`Update available!<br>Local: ${VERSION}<br>Remote: ${remote}<br>${GIST_RAW}`,"update");
             }
             return;
         }
-        if(err) return showCascadeAlert(ptBr?"❌ Erro ao verificar atualização.":"❌ Error while checking updates.");
-        if(!remote) return showCascadeAlert(ptBr?"❌ Não consegui detectar @version no Gist.":"❌ Couldn't detect @version in the Gist.");
+        if(err) return showCascadeAlert(ptBr?"Erro ao verificar atualização.":"Error while checking updates.","error");
+        if(!remote) return showCascadeAlert(ptBr?"Não consegui detectar @version no Gist.":"Couldn't detect @version in the Gist.","error");
         const cmp=compareVersion(remote,VERSION);
-        if(cmp>0) showCascadeAlert(ptBr?`🚀 Atualização disponível!<br>Local: ${VERSION}<br>Remota: ${remote}<br>${GIST_RAW}`:`🚀 Update available!<br>Local: ${VERSION}<br>Remote: ${remote}<br>${GIST_RAW}`);
-        else showCascadeAlert(ptBr?`✅ Você já está na última versão.<br>Local/Remota: ${VERSION}`:`✅ You're already on the latest version.<br>Local/Remote: ${VERSION}`);
+        if(cmp>0) showCascadeAlert(ptBr?`Atualização disponível!<br>Local: ${VERSION}<br>Remota: ${remote}<br>${GIST_RAW}`:`Update available!<br>Local: ${VERSION}<br>Remote: ${remote}<br>${GIST_RAW}`,"update");
+        else showCascadeAlert(ptBr?`Você já está na última versão.<br>Local/Remota: ${VERSION}`:`You're already on the latest version.<br>Local/Remote: ${VERSION}`,"success");
     };
     if(typeof GM_xmlhttpRequest==="function"){
         GM_xmlhttpRequest({
@@ -672,7 +745,7 @@ function ensureAntiAds(){
     const on=localStorage.getItem(LS_ANTI_ADS)==="true";
     const btn=document.querySelector('#rg-floating-panel [data-act="antiads"]');
     if(btn){
-        btn.textContent=ptBr?("Anti-ads: "+(on?"Ligado":"Desligado")):("Anti-ads: "+(on?"On":"Off"));
+        rgSetBtn(btn,ptBr?("Anti-ads: "+(on?"Ligado":"Desligado")):("Anti-ads: "+(on?"On":"Off")));
         btn.classList.toggle("rg-on",on);
     }
     if(!on){
@@ -739,28 +812,30 @@ const buildPanel=()=>{
     p.id="rg-floating-panel";
     const head=document.createElement("div");
     head.className="rg-head";
-    head.innerHTML=`<div class="rg-dot"></div><div class="rg-title">RG Tools</div><div class="rg-mini"><button class="rg-iconbtn" data-act="upd" title="${ptBr?"Verificar atualização":"Check updates"}"><span class="rg-updicon">⟳</span></button><button class="rg-iconbtn" data-act="min" title="${ptBr?"Minimizar":"Minimize"}">—</button></div>`;
+    head.innerHTML=`<div class="rg-brand">${rgSvg("logo",17)}</div><div class="rg-titlewrap"><div class="rg-title">RG Tools</div><div class="rg-sub">Instagram</div></div><div class="rg-mini"><button type="button" class="rg-iconbtn" data-act="upd" title="${ptBr?"Verificar atualização":"Check updates"}" aria-label="${ptBr?"Verificar atualização":"Check updates"}"><span class="rg-updicon">${rgSvg("refresh")}</span></button><button type="button" class="rg-iconbtn" data-act="min" data-rg-icon="minus" title="${ptBr?"Minimizar":"Minimize"}" aria-label="${ptBr?"Minimizar":"Minimize"}">${rgSvg("minus")}</button></div>`;
     const body=document.createElement("div");
     body.className="rg-body";
     const on=localStorage.getItem(LS.scrollUp)!=="false";
     const antiAdsOn=localStorage.getItem(LS_ANTI_ADS)==="true";
     body.innerHTML=`
-        <div class="rg-row"><div class="rg-pill"><b>${ptBr?"Status":"Status"}</b><span class="rg-status">${ptBr?"Pronto":"Ready"}</span></div></div>
+        <div class="rg-statusbar"><span class="rg-led"></span><span class="rg-status">${ptBr?"Pronto":"Ready"}</span></div>
         <div class="rg-grid">
-            <button class="rg-btn" data-act="detect">${ptBr?"Detectar Unfollowers":"Detect Unfollowers"}</button>
-            <button class="rg-btn" data-act="mark">${ptBr?"Marcar todos":"Mark all"}</button>
-            <button class="rg-btn" data-act="zoom">${ptBr?"Zoom out painel":"Zoom out panel"}</button>
-            <button class="rg-btn" data-act="scrollup">${ptBr?("Scroll up: "+(on?"Ligado":"Desligado")):("Scroll up: "+(on?"On":"Off"))}</button>
-            <button class="rg-btn" data-act="antiads">${ptBr?("Anti-ads: "+(antiAdsOn?"Ligado":"Desligado")):("Anti-ads: "+(antiAdsOn?"On":"Off"))}</button>
+            <button type="button" class="rg-btn rg-primary" data-act="detect">${rgSvg("userX")}<span class="rg-lbl">${ptBr?"Detectar Unfollowers":"Detect Unfollowers"}</span></button>
+            <button type="button" class="rg-btn" data-act="mark" data-rg-icon="checkSquare">${rgSvg("checkSquare")}<span class="rg-lbl">${ptBr?"Marcar todos":"Mark all"}</span></button>
+            <button type="button" class="rg-btn" data-act="antiads">${rgSvg("shield")}<span class="rg-lbl">${ptBr?("Anti-ads: "+(antiAdsOn?"Ligado":"Desligado")):("Anti-ads: "+(antiAdsOn?"On":"Off"))}</span></button>
+            <button type="button" class="rg-btn" data-act="zoom">${rgSvg("zoomOut")}<span class="rg-lbl">Zoom out</span></button>
+            <button type="button" class="rg-btn" data-act="scrollup">${rgSvg("arrowUp")}<span class="rg-lbl">${ptBr?("Scroll up: "+(on?"Ligado":"Desligado")):("Scroll up: "+(on?"On":"Off"))}</span></button>
         </div>
-        <div class="rg-row">
-            <div class="rg-pill"><b>${ptBr?"Follow contínuo":"Continuous follow"}</b><span class="rg-followstate">${ptBr?"Desligado":"Off"}</span></div>
+        <div class="rg-setting">
+            <div class="rg-setting-ico">${rgSvg("userPlus")}</div>
+            <div class="rg-setting-txt"><b>${ptBr?"Follow contínuo":"Continuous follow"}</b><span class="rg-followstate">${ptBr?"Desligado":"Off"}</span></div>
             <div class="rg-toggle" data-act="followtoggle" role="switch" tabindex="0" aria-checked="false" title="${ptBr?"Alternar follow":"Toggle follow"}"></div>
         </div>
-        <div class="rg-row">
-            <div class="rg-pill"><b>${ptBr?"Atualização":"Update"}</b><span class="rg-updstate">${ptBr?"Nunca verificado":"Never checked"}</span></div>
+        <div class="rg-setting">
+            <div class="rg-setting-ico">${rgSvg("download")}</div>
+            <div class="rg-setting-txt"><b>${ptBr?"Atualização":"Update"}</b><span class="rg-updstate">${ptBr?"Nunca verificado":"Never checked"}</span></div>
         </div>
-        <div class="rg-small">${ptBr?"Arraste pelo topo.<br>O follow contínuo só roda em ":"Drag by the top. Continuous follow only runs in "}<b>/explore/people/</b>.</div>
+        <div class="rg-small">${ptBr?"Arraste pelo topo. O follow contínuo só roda em":"Drag by the top. Continuous follow only runs on"} <code>/explore/people/</code>.</div>
     `;
     p.appendChild(head);
     p.appendChild(body);
@@ -796,13 +871,11 @@ const buildPanel=()=>{
         followToggleEl.setAttribute("aria-checked",on?"true":"false");
         const isMin=p.classList.contains("rg-min");
         if(minBtn){
-            if(isMin){
-                minBtn.textContent="⤢";
-                minBtn.title=ptBr?"Restaurar":"Restore";
-            }else{
-                minBtn.textContent="—";
-                minBtn.title=ptBr?"Minimizar":"Minimize";
-            }
+            const ic=isMin?"expand":"minus";
+            if(minBtn.dataset.rgIcon!==ic){minBtn.dataset.rgIcon=ic;minBtn.innerHTML=rgSvg(ic);}
+            const tt=isMin?(ptBr?"Restaurar":"Restore"):(ptBr?"Minimizar":"Minimize");
+            minBtn.title=tt;
+            minBtn.setAttribute("aria-label",tt);
         }
         if(Date.now()<rgStatusLock){statusEl.textContent=rgStatusMsg;}else{
             const auto=on?(ptBr?"Follow rodando":"Follow running"):(macro?(ptBr?"Macro rodando":"Macro running"):(ptBr?"Pronto":"Ready"));
@@ -810,10 +883,12 @@ const buildPanel=()=>{
             rgStatusLock=0;
             statusEl.textContent=auto;
         }
+        const led=p.querySelector(".rg-led");
+        if(led) led.classList.toggle("rg-busy",on||!!macro||rgScanRunning);
         const markBtn=p.querySelector('[data-act="mark"]');
         if(markBtn){
             const running=!!macro;
-            markBtn.textContent=running?(ptBr?"Parar macro":"Stop mark"):(ptBr?"Marcar todos":"Mark all");
+            rgSetBtn(markBtn,running?(ptBr?"Parar macro":"Stop mark"):(ptBr?"Marcar todos":"Mark all"),running?"stop":"checkSquare");
             markBtn.classList.toggle("rg-danger",running);
         }
         const u=getUpdLast();
@@ -825,8 +900,8 @@ const buildPanel=()=>{
                 if(cmp>0){
                     const aTxt=ptBr?"Atualizar":"Update";
                     updStateEl.innerHTML=ptBr
-                        ?`Nova ${u.remote} (${fmtDT(u.at)}) <a href="${GIST_RAW}" target="_blank" style="color:#0ff;font-weight:700;text-decoration:underline">${aTxt}</a>`
-                        :`New ${u.remote} (${fmtDT(u.at)}) <a href="${GIST_RAW}" target="_blank" style="color:#0ff;font-weight:700;text-decoration:underline">${aTxt}</a>`;
+                        ?`Nova ${u.remote} (${fmtDT(u.at)}) <a href="${GIST_RAW}" target="_blank" class="rg-link" rel="noopener noreferrer">${aTxt}</a>`
+                        :`New ${u.remote} (${fmtDT(u.at)}) <a href="${GIST_RAW}" target="_blank" class="rg-link" rel="noopener noreferrer">${aTxt}</a>`;
                 }else{
                     updStateEl.textContent=ptBr?`Ok (${fmtDT(u.at)})`:`Ok (${fmtDT(u.at)})`;
                 }
@@ -904,7 +979,7 @@ const buildPanel=()=>{
         if(act==="followtoggle"){
             if(localStorage.getItem(LS.seguir)==="sim"){stopFollowLoop();sync();return;}
             if(document.querySelector(".app-header-content .logo")) return msgStatus(ptBr?"Volte para o Instagram primeiro!":"Go back to instagram first!");
-            showNeonAlert(ptBr?"Tem certeza que deseja continuar? O uso prolongado pode resultar em banimento temporário ou permanente!":"Are you sure you want to continue? Prolonged use of this command may result in a temporary or even permanent ban!",{confirm:ptBr?"SIM":"YES",cancel:ptBr?"NÃO":"NO"},c=>{
+            showNeonAlert(ptBr?"Tem certeza que deseja continuar? O uso prolongado pode resultar em banimento temporário ou permanente!":"Are you sure you want to continue? Prolonged use of this command may result in a temporary or even permanent ban!",{variant:"warn",confirm:ptBr?"SIM":"YES",cancel:ptBr?"NÃO":"NO"},c=>{
                 if(!c) return;
                 localStorage.setItem(LS.seguir,"sim");
                 if(window.location.href!=="https://www.instagram.com/explore/people/") window.location.href="https://www.instagram.com/explore/people/";
@@ -970,8 +1045,8 @@ const buildPanel=()=>{
     window.addEventListener("pointerup",endDrag);
     window.addEventListener("pointercancel",endDrag);
     window.addEventListener("blur",endDrag);
-    setZoomText=on=>{const btn=p.querySelector('[data-act="zoom"]');if(!btn) return;btn.textContent=ptBr?("Zoom out: "+(on?"Ligado":"Desligado")):("Zoom out: "+(on?"On":"Off"));btn.classList.toggle("rg-on",!!on);};
-    setScrollUpText=on=>{const btn=p.querySelector('[data-act="scrollup"]');if(!btn) return;btn.textContent=ptBr?("Scroll up: "+(on?"Ligado":"Desligado")):("Scroll up: "+(on?"On":"Off"));btn.classList.toggle("rg-on",!!on);};
+    setZoomText=on=>{const btn=p.querySelector('[data-act="zoom"]');if(!btn) return;rgSetBtn(btn,ptBr?("Zoom out: "+(on?"Ligado":"Desligado")):("Zoom out: "+(on?"On":"Off")));btn.classList.toggle("rg-on",!!on);};
+    setScrollUpText=on=>{const btn=p.querySelector('[data-act="scrollup"]');if(!btn) return;rgSetBtn(btn,ptBr?("Scroll up: "+(on?"Ligado":"Desligado")):("Scroll up: "+(on?"On":"Off")));btn.classList.toggle("rg-on",!!on);};
     setZoomText(localStorage.getItem(LS.zoom)==="true");
     setScrollUpText(localStorage.getItem(LS.scrollUp)!=="false");
     clampInto();
