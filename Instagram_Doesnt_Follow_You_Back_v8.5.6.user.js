@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.5.5
+// @version      8.5.6
 // @description  Shows who doesn't follow you back on Instagram (InstagramUnfollowers)
 // @author       Ruda Gabriel
 // @license      MIT
@@ -28,10 +28,11 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.5.5:
-// - Instalação pelo link: depois de clicar em "Instalar a versão", ao voltar para a aba do Instagram a página é recarregada automaticamente e a versão instalada passa a valer (se houver tarefa em andamento, a recarga aguarda o término).
-// - Abas abertas: quando uma versão mais nova do script começa a rodar em qualquer aba do Instagram, as demais abas com versão anterior se atualizam sozinhas, sem intervenção.
-// - Novas permissões GM_addValueChangeListener e GM_removeValueChangeListener, usadas para essa detecção entre abas.
+// Changelog v8.5.6:
+// - Anti-ads: corrigido o feed em branco e a rolagem que voltava sozinha. A causa era a ancoragem de rolagem do navegador reagindo aos anúncios ocultos; ela é desativada no feed enquanto o Anti-ads está ligado.
+// - Anti-ads: anúncios passam a ser ocultados também por CSS, no instante em que aparecem (pelo link de anúncio do post), sem piscar; a detecção pelo rótulo "Patrocinado" continua como reforço.
+// - Anti-ads: o anúncio é recolhido em vez de removido do layout, para que o carregamento contínuo do feed continue funcionando.
+// - Removida a detecção de anúncios fora de <article>, que podia ocultar áreas inteiras do feed.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -410,7 +411,8 @@ const css=`
 .rg-modal-confirm:hover{filter:brightness(1.08)}
 .rg-modal.rg-t-warn .rg-modal-confirm{background:linear-gradient(135deg,#f59e0b,#ef4444);box-shadow:0 8px 20px rgba(239,68,68,.28)}
 article.results-container .result-item.reduzed{zoom:70%;}
-[data-rg-adhide="1"]{display:none!important;}
+html.rg-antiads main,html.rg-antiads main *{overflow-anchor:none!important}
+html.rg-antiads article[data-rg-adhide="1"],html.rg-antiads article:has(a[href*="facebook.com/ads"]){display:block!important;height:1px!important;min-height:0!important;max-height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important;border:0!important}
 @media (prefers-reduced-motion:reduce){#rg-floating-panel *,.scrollRGup,.rg-toast,.rg-modal,.rg-modal-overlay{transition:none!important;animation-duration:.01ms!important}#rg-floating-panel .rg-updicon.rg-spin,#rg-floating-panel .rg-led.rg-busy{animation:none}.rg-toast-bar{display:none}}
 `;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -898,20 +900,10 @@ const rgIsAdLabel=t=>{
     return n.split(/\s*[•·|∙]\s*/).some(p=>rgAdsRe.test(p.trim()));
 };
 const rgFeedItemOf=el=>{
-    if(!el||el.nodeType!==1) el=el&&el.parentElement;
+    if(el&&el.nodeType!==1) el=el.parentElement;
     if(!el||!el.closest) return null;
     if(el.closest("#rg-floating-panel,#rg-toasts,.rg-modal-overlay")) return null;
-    const art=el.closest("article");
-    if(art) return art;
-    const main=el.closest("main");
-    if(!main) return null;
-    let cur=el,prev=null;
-    while(cur&&cur!==main){
-        const par=cur.parentElement;
-        if(par&&par.children.length>=3&&cur.offsetHeight>250&&par.offsetHeight>cur.offsetHeight*2) return cur;
-        prev=cur;cur=par;
-    }
-    return null;
+    return el.closest("article");
 };
 const rgScanAdItem=item=>{
     if(!item||!item.isConnected) return;
@@ -957,7 +949,6 @@ const rgRunAdsScan=()=>{
 };
 const rgScanAllAds=()=>{
     document.querySelectorAll("article").forEach(rgQueueAdItem);
-    document.querySelectorAll("main a[href*='/p/'],main video").forEach(el=>{const it=rgFeedItemOf(el);if(it) rgQueueAdItem(it);});
 };
 function ensureAntiAds(){
     const on=localStorage.getItem(LS_ANTI_ADS)==="true";
@@ -965,6 +956,7 @@ function ensureAntiAds(){
     if(btn){
         rgSetToggle(btn,"Anti-ads",on);
     }
+    document.documentElement.classList.toggle("rg-antiads",on);
     if(!on){
         if(rgAdsObs){rgAdsObs.disconnect();rgAdsObs=null;}
         document.querySelectorAll('[data-rg-adhide="1"]').forEach(a=>a.removeAttribute("data-rg-adhide"));
@@ -984,7 +976,6 @@ function ensureAntiAds(){
                     if(n.matches&&n.matches("article")) rgQueueAdItem(n);
                     if(n.querySelectorAll){
                         n.querySelectorAll("article").forEach(rgQueueAdItem);
-                        n.querySelectorAll("a[href*='/p/'],video").forEach(el=>{const x=rgFeedItemOf(el);if(x) rgQueueAdItem(x);});
                     }
                 }
             }
