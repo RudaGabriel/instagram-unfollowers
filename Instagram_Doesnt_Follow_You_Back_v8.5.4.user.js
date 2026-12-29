@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Doesn't follow you back
 // @namespace    ruda.gabriel
-// @version      8.5.3
+// @version      8.5.4
 // @description  Shows who doesn't follow you back on Instagram (InstagramUnfollowers)
 // @author       Ruda Gabriel
 // @license      MIT
@@ -26,8 +26,9 @@
 // @match        http*://*.instagram.com/*
 // @run-at       document-start
 // ==/UserScript==
-// Changelog v8.5.3:
-// - Botão Voltar ao topo centralizado na horizontal, na mesma altura de antes (rodapé da tela), sem cobrir o botão Mensagens do Instagram.
+// Changelog v8.5.4:
+// - Atualização automática: quando a nova versão não pode ser aplicada na hora (por exemplo, bloqueio por política de segurança), a linha Atualização do painel e o aviso exibem o link de instalação do último release, como alternativa. Fora desse caso, nenhum link é exibido.
+// - A linha Atualização deixa de exibir "Atualizando para a versão..." indefinidamente quando a aplicação automática falha.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
 function GETFL() {
 };
@@ -96,6 +97,7 @@ const getLocalUpstreamCode=()=>{
     return match?match[1].trim():"";
 };
 const RG_REPO="RudaGabriel/instagram-unfollowers";
+const RG_INSTALL_URL=`https://github.com/${RG_REPO}/releases/download/latest/instagram-unfollowers.user.js`;
 const GH_ACTIONS_STATUS_URL=`https://raw.githubusercontent.com/${RG_REPO}/main/status/latest.json`;
 const rgValidHash=h=>typeof h==="string"&&/^[0-9a-f]{8}$/.test(h);
 const readUpstreamStatus=cb=>{
@@ -158,6 +160,9 @@ const RG_HOSTED_FLAG=typeof RG_HOSTED!=="undefined"&&RG_HOSTED===true;
 const RG_INSTANCE=`${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const rgAlive=()=>globalThis.__rgActiveInstance===RG_INSTANCE;
 const RG_BLOCK_KEY="rg_self_blocked";
+let rgSelfFail=null;
+const rgFallbackFor=remote=>{if(!remote) return false;if(rgSelfFail&&rgSelfFail.version===remote) return true;const b=gmGet(RG_BLOCK_KEY,null);return !!(b&&b.version===remote);};
+const rgInstallLink=v=>`<a class="rg-updlink" href="${RG_INSTALL_URL}" target="_blank" rel="noopener noreferrer">${ptBr?"Instalar a versão "+rgEsc(v||""):"Install version "+rgEsc(v||"")}</a>`;
 let rgMainObs=null,rgCheckInterval=null,rgMutTimer=0,rgSelfLock=false,rgPendingSelf=null,rgMenuId=null;
 const gmGet=(k,d)=>{try{return typeof GM_getValue==="function"?GM_getValue(k,d):d}catch{return d}};
 const gmSet=(k,v)=>{try{if(typeof GM_setValue==="function") GM_setValue(k,v)}catch{}};
@@ -230,18 +235,20 @@ const rgSelfUpdate=(text,remoteVersion,silent)=>{
         const v=rgValidateScript(text,remoteVersion);
         if(!v.ok){
             if(v.err==="not-newer") return;
+            if(v.err!=="version-mismatch") rgSelfFail={version:remoteVersion||"",err:v.err};
+            panelApi?.sync?.();
             console.warn("[RG Tools] atualização automática não aplicada:",v.err,v.detail||"");
             if(v.err==="blocked") gmSet(RG_BLOCK_KEY,{version:remoteVersion||"",at:Date.now()});
             if(silent) return;
             const M=ptBr?{
-                blocked:"O navegador bloqueou a execução direta da nova versão por política de segurança da página.<br>A versão <b>"+rgEsc(remoteVersion||"")+"</b> será instalada pela verificação automática do Tampermonkey. Para instalar agora, abra o painel do Tampermonkey e utilize a opção de verificar atualizações.",
+                blocked:"O navegador bloqueou a execução direta da nova versão por política de segurança da página.<br>A versão <b>"+rgEsc(remoteVersion||"")+"</b> será instalada pela verificação automática do Tampermonkey. Para instalar agora, utilize o link abaixo ou a opção de verificar atualizações no painel do Tampermonkey.<br>"+rgInstallLink(remoteVersion),
                 syntax:"A nova versão publicada contém um erro e não foi aplicada. A versão atual permanece em uso.",
                 bundle:"A nova versão publicada está incompleta e não foi aplicada. A versão atual permanece em uso.",
                 header:"O arquivo publicado não é um userscript válido e não foi aplicado.",
                 version:"Não foi possível identificar a versão do arquivo publicado.",
                 "version-mismatch":"A versão baixada difere da versão anunciada. Uma nova tentativa será feita na próxima verificação."
             }:{
-                blocked:"The browser blocked direct execution of the new version due to the page's security policy.<br>Version <b>"+rgEsc(remoteVersion||"")+"</b> will be installed by Tampermonkey's automatic check. To install it now, open the Tampermonkey dashboard and use the check for updates option.",
+                blocked:"The browser blocked direct execution of the new version due to the page's security policy.<br>Version <b>"+rgEsc(remoteVersion||"")+"</b> will be installed by Tampermonkey's automatic check. To install it now, use the link below or the check for updates option in the Tampermonkey dashboard.<br>"+rgInstallLink(remoteVersion),
                 syntax:"The published version contains an error and was not applied. The current version remains in use.",
                 bundle:"The published version is incomplete and was not applied. The current version remains in use.",
                 header:"The published file is not a valid userscript and was not applied.",
@@ -333,6 +340,8 @@ const css=`
 #rg-floating-panel .rg-setting-txt b{font-size:12px;font-weight:600}
 #rg-floating-panel .rg-setting-txt span{font-size:11px;color:var(--rg-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rg-floating-panel .rg-setting-txt span.rg-updstate{white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+#rg-floating-panel .rg-updlink,.rg-toast .rg-updlink{color:#c4b5fd;font-weight:600;text-decoration:underline;text-underline-offset:2px;pointer-events:auto}
+#rg-floating-panel .rg-updlink:hover,.rg-toast .rg-updlink:hover{color:#fff}
 #rg-floating-panel .rg-link{color:#c4b5fd;font-weight:600;text-decoration:none;margin-left:4px}
 #rg-floating-panel .rg-link:hover{text-decoration:underline}
 #rg-floating-panel .rg-toggle{width:38px;height:22px;border-radius:999px;background:rgba(255,255,255,.14);position:relative;cursor:pointer;flex:0 0 auto;transition:background .2s ease}
@@ -492,7 +501,7 @@ function showCascadeAlert(message,type="info"){
     const t=document.createElement("div");
     t.className=`rg-toast rg-t-${kind}`;
     t.setAttribute("role",kind==="error"?"alert":"status");
-    const formatted=msg.replace(/https?:\/\/[^\s<"']+/g,url=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
+    const formatted=/<a\s/i.test(msg)?msg:msg.replace(/https?:\/\/[^\s<"']+/g,url=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
     t.innerHTML=`<div class="rg-toast-ico">${rgSvg(RG_KIND_ICON[kind],16)}</div><div class="rg-toast-msg">${formatted}</div><button type="button" class="rg-toast-x" aria-label="${ptBr?"Fechar":"Close"}">${rgSvg("close",14)}</button><div class="rg-toast-bar"></div>`;
     const bar=t.querySelector(".rg-toast-bar");
     bar.style.animationDuration=`${DUR}ms`;
@@ -1096,7 +1105,9 @@ const buildPanel=()=>{
             if(u.err) updStateEl.textContent=ptBr?`Falha na verificação (${fmtDT(u.at)})`:`Error (${fmtDT(u.at)})`;
             else if(u.remote){
                 const cmp=compareVersion(u.remote,VERSION);
-                if(cmp>0){
+                if(cmp>0&&rgFallbackFor(u.remote)){
+                    updStateEl.innerHTML=(ptBr?`A versão ${rgEsc(u.remote)} não pôde ser aplicada automaticamente. `:`Version ${rgEsc(u.remote)} could not be applied automatically. `)+rgInstallLink(u.remote);
+                }else if(cmp>0){
                     updStateEl.textContent=rgPendingSelf
                         ?(ptBr?`Versão ${u.remote} disponível; será aplicada ao término da tarefa`:`Version ${u.remote} ready; applies when the task ends`)
                         :(ptBr?`Atualizando para a versão ${u.remote}...`:`Updating to ${u.remote}...`);
