@@ -1,10 +1,10 @@
 {
   "status": "success",
-  "version": "8.1798698258334",
-  "upstream_hash": "09414167",
+  "version": "8.1798731900856",
+  "upstream_hash": "32a07427",
   "bundle_sha256": "1b46cbb9d4ea667d66fd5d151f8e56b1c648c2d3f08136c1fd5f000197b9295a",
   "install_url": "https://github.com/RudaGabriel/instagram-unfollowers-rgtools/releases/download/latest/instagram-unfollowers.user.js",
   "permanent_raw_url": "https://gist.githubusercontent.com/RudaGabriel/50499db214cfdf871696c0b410c73e2c/raw/instagram-dfyb.user.js",
-  "published_at": "2026-12-31T06:24:19.856Z",
-  "checked_at": "2026-12-31T06:24:19.856Z"
+  "published_at": "2026-12-31T15:45:02.531Z",
+  "checked_at": "2026-12-31T15:45:02.531Z"
 }
