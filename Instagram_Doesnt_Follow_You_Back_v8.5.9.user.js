@@ -25,8 +25,7 @@
 // Changelog v8.5.9:
 // - Botão Voltar ao topo mais visível: borda e brilho na cor do painel, entrada com subida e leve salto seguida de dois pulsos suaves, e saída com descida e redução. Sem animação para quem ativou a redução de movimento no sistema.
 // Aplicativo original de src/main.tsx e componentes, empacotado pelo webpack para execução no navegador.
-function GETFL() {
-};
+function GETFL() {};
 let Working=null,observer=null,macro=null,rgEnsuring=false,rgStatusLock=0,rgStatusMsg="",rgStatusTimer=null,panelApi=null,rgScanRunning=false,rgUpdLock=0,rgUpdIcon=null;
 const idioma=String((navigator.languages&&navigator.languages[0])||navigator.language||"en-US");
 // Qualquer variante de português (pt, pt-BR, pt-PT...) usa pt-BR; o resto usa en-US.
