@@ -6,31 +6,44 @@ on:
     branches: [main]
     paths:
       - "*.user.js"
+      - "upstream/**"
+      - "scripts/**"
+      - "THIRD_PARTY_NOTICES"
   schedule:
     - cron: "*/15 * * * *"
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: instagram-unfollowers-upstream-sync
   cancel-in-progress: false
 
 jobs:
+  # Mesmas verificações do CI (sintaxe, montagem e testes); se falharem, nada é publicado.
+  verify:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
   sync:
+    needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write # release e commit do status
+      issues: write # aviso de bundle novo aguardando aprovação
     steps:
       - name: Checkout updater repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
       - name: Build and publish updated userscript
         id: build
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/sync-upstream.mjs
       - name: Create release with the installable userscript
         if: steps.build.outputs.published == 'true'
@@ -38,7 +51,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.build.outputs.version }}
           FILE: ${{ steps.build.outputs.file }}
-        run: bash scripts/release.sh "Nova versão do userscript, com o código deste repositório e o código mais recente do projeto InstagramUnfollowers."
+        run: bash scripts/release.sh "Nova versão do userscript, com o código deste repositório e o código aprovado do projeto InstagramUnfollowers."
+      # Só roda se o release deu certo. Sem este commit, a próxima execução repete o release.
       - name: Publish status for the userscript
         run: |
           git config user.name "github-actions[bot]"
