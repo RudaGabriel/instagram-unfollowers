@@ -8,9 +8,9 @@ import { AGORA } from "./apoio/falsos.mjs";
 import { SCRIPT_BASE } from "./apoio/repo.mjs";
 
 const FOLLOW = [
-    "idioma", "ptBr", "Working", "rgEsc", "LS", "lsGet", "lsSet", "lsDel", "lsJson",
+    "idioma", "RG_LANGS", "RG_LOCALES", "RG_LANG_KEY", "rgLangDoNavegador", "rgLangSalvo", "rgLang", "rgT", "rgLocale", "Working", "rgEsc", "LS", "lsGet", "lsSet", "lsDel", "lsJson",
     "inExplorePeople", "RG_FOLLOW_KEY", "RG_SET_KEY", "RG_SET_DEF", "RG_SET_LIM", "rgSettings", "rgSaveSettings", "rgAjustaLimites",
-    "rgFollowLog", "rgHora", "rgFollowSave", "rgFollowWait", "rgFollowNoticeAt", "RG_FOLLOW_RELOADS", "rgFollowReload",
+    "rgFollowLog", "rgHora", "rgFollowSave", "rgFollowWait", "rgFollowNoticeAt", "rgFollowParou", "rgFollowMotivo", "rgFollowInterrompe", "RG_FOLLOW_RELOADS", "rgFollowReload",
     "RG_BLOQUEIO_RE", "RG_DIALOGO_SEGURO_RE", "rgDialogosDoInstagram", "rgFollowBarrado", "rgAdsNorm",
     "RG_SEGUIR", "RG_JA_SEGUE", "RG_BOTAO_SEL", "RG_PERFIL_RE", "rgTextoBotao", "rgBotoesDePessoa", "rgLinkDePerfil", "rgCartaoDe",
     "rgFollowFeitos", "rgFollowProximo", "rgFollowLimpa", "startFollowLoop", "stopFollowLoop"
@@ -126,8 +126,43 @@ describe("avisos do Instagram param o follow", () => {
             base.rodada();
             assert.deepEqual(cliques(botoes), [0, 0]);
             assert.equal(base.ls.getItem("SeguindoAsContas"), "nao");
+            assert.deepEqual([base.janelas.length, base.rgFollowMotivo()], [1, ""]);
         });
     }
+});
+
+describe("parada por erro: aviso sem janela, com o motivo guardado para o painel", () => {
+    const conferir = (base, noAviso, noPainel) => {
+        assert.equal(base.ls.getItem("SeguindoAsContas"), "nao");
+        assert.equal(base.intervalos.some(intervalo => intervalo.ativo), false);
+        assert.equal(base.janelas.length, 0);
+        assert.match(base.avisos.at(-1), noAviso);
+        assert.match(base.rgFollowMotivo(), noPainel);
+    };
+    const vigiar = base => { for (let i = 0; i < 15; i++) base.intervalos.find(intervalo => intervalo.ms === 1000).fn(); };
+
+    test("a lista não carregou depois de três recargas", () => {
+        const base = ligar({ pagina: documento(h("main", {})), armazenamento: { __rg_follow_reloads__: registro(3, 1000) } });
+        vigiar(base);
+        conferir(base, /lista de sugestões não foi carregada/, /^Interrompida: a lista/);
+    });
+
+    test("o navegador não gravou o registro: para antes de clicar", () => {
+        const { pagina, botoes } = sugestoes("Seguir", "Seguir");
+        const base = ligar({ pagina });
+        const gravar = base.ls.setItem;
+        base.ls.setItem = (chave, valor) => { if (chave === "__rg_follow_log__") throw new Error("cheio"); gravar.call(base.ls, chave, valor); };
+        base.rodada();
+        assert.deepEqual(cliques(botoes), [0, 0]);
+        conferir(base, /não permitiu gravar o registro/, /^Interrompida: o navegador/);
+    });
+
+    test("nenhum botão Seguir conhecido na lista", () => {
+        const pagina = documento(h("main", {}, ...["Volgen", "Volgen", "Volgen"].map(texto => h("div", {}, h("img", {}), h("button", {}, texto)))));
+        const base = ligar({ pagina });
+        vigiar(base);
+        conferir(base, /nenhum botão Seguir conhecido/, /^Interrompida: nenhum botão/);
+    });
 });
 
 describe("anti-anúncios", () => {
@@ -176,6 +211,38 @@ describe("anti-anúncios", () => {
     test("sem cabeçalho nem mídia reconhecível, nada é ocultado", () => {
         assert.equal(oculto(h("article", {}, h("span", {}, "Patrocinado"))), false);
         assert.equal(oculto(h("article", {})), false);
+    });
+});
+
+describe("idioma do painel", () => {
+    const NOMES = ["idioma", "RG_LANGS", "RG_LANG_KEY", "rgLangDoNavegador", "rgLangSalvo", "rgLang", "rgT"];
+    const escolhido = opcoes => carregarBase(NOMES, opcoes).rgT("pt", "en", "es", "tr");
+
+    test("sem escolha salva, segue o navegador; os demais idiomas usam inglês", () => {
+        for (const [idioma, esperado] of [["pt-BR", "pt"], ["pt-PT", "pt"], ["es-AR", "es"], ["tr-TR", "tr"], ["fr", "en"]]) assert.equal(escolhido({ idioma }), esperado, idioma);
+    });
+
+    test("a escolha feita no aplicativo vale para o painel", () => {
+        assert.equal(escolhido({ idioma: "en-US", armazenamento: { iu_language: "tr" } }), "tr");
+        assert.equal(escolhido({ idioma: "pt-BR", armazenamento: { iu_language: "xx" } }), "pt");
+    });
+
+    test("todo texto do script base tem os quatro idiomas", () => {
+        const base = baseOf(SCRIPT_BASE);
+        const chamadas = base.split("rgT(").slice(1).map(trecho => {
+            let nivel = 1, partes = 1, i = 0, aspas = "";
+            for (; nivel; i++) {
+                const letra = trecho[i];
+                if (aspas) { if (letra === "\\") i++; else if (letra === aspas) aspas = ""; continue; }
+                if ("\"'`".includes(letra)) aspas = letra;
+                else if ("([{".includes(letra)) nivel++;
+                else if (")]}".includes(letra)) nivel--;
+                else if (letra === "," && nivel === 1) partes++;
+            }
+            return [partes, trecho.slice(0, 60)];
+        });
+        assert.ok(chamadas.length > 80);
+        for (const [partes, trecho] of chamadas.slice(1)) assert.equal(partes, 4, trecho);
     });
 });
 

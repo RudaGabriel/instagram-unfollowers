@@ -14,7 +14,7 @@
 <p align="center">
   <img alt="código base: v8.5.9" src="https://img.shields.io/badge/c%C3%B3digo%20base-v8.5.9-6366F1?style=flat">
   <img alt="plataforma: instagram.com" src="https://img.shields.io/badge/plataforma-instagram.com-0E7490?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPGNpcmNsZSBjeD0nMTInIGN5PScxMicgcj0nOScvPjxwYXRoIGQ9J00zIDEyaDE4Jy8%2BPHBhdGggZD0nTTEyIDNjMi42IDIuNiAzLjggNS42IDMuOCA5cy0xLjIgNi40LTMuOCA5Yy0yLjYtMi42LTMuOC01LjYtMy44LTlTOS40IDUuNiAxMiAzeicvPjwvc3ZnPg%3D%3D">
-  <img alt="idiomas: pt-BR | en-US" src="https://img.shields.io/badge/idiomas-pt--BR%20%7C%20en--US-16A34A?style=flat">
+  <img alt="idiomas: pt-BR | en-US | es | tr" src="https://img.shields.io/badge/idiomas-pt--BR%20%7C%20en--US%20%7C%20es%20%7C%20tr-16A34A?style=flat">
   <img alt="sincronização: automática" src="https://img.shields.io/badge/sincroniza%C3%A7%C3%A3o-autom%C3%A1tica-0891B2?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTIwLjUgMTJhOC41IDguNSAwIDEgMS0yLjUtNicvPjxwYXRoIGQ9J00yMC41IDR2NWgtNScvPjwvc3ZnPg%3D%3D">
   <a href="https://github.com/RudaGabriel/instagram-unfollowers-rgtools/actions/workflows/ci.yml"><img alt="CI: estado das verificações no branch main" src="https://img.shields.io/github/actions/workflow/status/RudaGabriel/instagram-unfollowers-rgtools/ci.yml?branch=main&style=flat&label=CI&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPGNpcmNsZSBjeD0nMTInIGN5PScxMicgcj0nOScvPjxwYXRoIGQ9J004LjIgMTIuNGwyLjYgMi42IDUtNS4yJy8%2BPC9zdmc%2B"></a>
   <a href="LICENSE"><img alt="licença: MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-6B7280?style=flat"></a>
@@ -34,7 +34,7 @@ O Instagram não apresenta, em um único lugar, as contas que deixaram de seguir
 
 ## <img src="assets/icones/capturas.svg" alt="" width="24" height="24" align="absmiddle"> Capturas de tela
 
-As capturas foram feitas com o script em uma página de teste, com contas fictícias. O aplicativo InstagramUnfollowers aparece em inglês porque não oferece o idioma português; o painel e os avisos aparecem em português.
+As capturas foram feitas com o script em uma página de teste, com contas fictícias. Elas são de uma versão anterior, em que o aplicativo aparecia em inglês e o painel virava uma barra no rodapé.
 
 | Tela inicial | Lista de resultados |
 |---|---|
@@ -52,17 +52,17 @@ As capturas foram feitas com o script em uma página de teste, com contas fictí
 
 ## <img src="assets/icones/recursos.svg" alt="" width="24" height="24" align="absmiddle"> Recursos
 
-- **Detectar quem não segue de volta.** Abre o aplicativo InstagramUnfollowers dentro do Instagram e lista as contas que não seguem de volta, com busca, filtros, lista de proteção (Whitelist) e opção de deixar de seguir em lote.
-- **Marcar todos.** Seleciona os resultados de todas as páginas da lista e termina quando não há mais páginas.
+- **Detectar quem não segue de volta.** Abre o aplicativo InstagramUnfollowers dentro do Instagram e lista as contas que não seguem de volta, com busca, filtros, lista de proteção e opção de deixar de seguir em lote.
+- **Marcar todos e Desmarcar todos.** O mesmo botão seleciona os resultados de todas as páginas da lista ou, com tudo selecionado, retira a seleção.
 - **Ocultar anúncios.** Oculta as publicações patrocinadas no momento em que são exibidas, em qualquer idioma, sem interromper a rolagem do feed. Consulte [Ocultar anúncios](#anuncios).
 - **Seguir continuamente.** Segue contas sugeridas em um intervalo definido, dentro de limites por hora e por dia, e é interrompido ao primeiro aviso do Instagram. Consulte [Seguir continuamente](#seguir).
 - **Solicitações pendentes.** Permite revisar e cancelar as solicitações enviadas, a partir da exportação de dados do Instagram. Consulte [Solicitações pendentes](#pendentes).
-- **Reduzir lista e Voltar ao topo.** Exibe a lista do aplicativo com 70% do tamanho e acrescenta, no centro do rodapé da tela, um botão para retornar ao início da página.
+- **Reduzir lista e Voltar ao topo.** Alterna a lista do aplicativo entre 100% e 70% do tamanho e acrescenta, no centro do rodapé da tela, um botão para retornar ao início da página.
 - **Configurações.** Reúne o intervalo e os limites da função Seguir continuamente, a verificação automática de atualizações e a frequência dela, com opção de restaurar os padrões.
-- **Restaurar painel.** Comando no menu do Tampermonkey que devolve o painel à posição padrão, caso ele saia da tela.
+- **Restaurar painel.** Comando no menu do Tampermonkey que abre o painel novamente, caso ele não apareça.
 - **Aviso de atualização.** O script verifica se há versão nova e exibe um link de instalação quando ela existe. Consulte [Atualizações](#atualizacoes).
-- **Dois idiomas.** Utiliza português para qualquer variante do idioma no navegador (pt-BR, pt-PT e outras) e inglês dos Estados Unidos para os demais, com detecção automática.
-- **Interface padronizada.** O painel é translúcido, pode ser movido e minimizado, e todos os ícones são desenhados em SVG.
+- **Quatro idiomas.** O aplicativo, o painel e os avisos estão disponíveis em português do Brasil, inglês, espanhol e turco. O idioma segue o do navegador, com inglês para os demais, e pode ser escolhido no menu do aplicativo.
+- **Interface padronizada.** O painel fica recolhido na borda esquerda da tela até ser aberto, e todos os ícones são desenhados em SVG.
 
 <a id="instalacao"></a>
 
@@ -72,7 +72,7 @@ As capturas foram feitas com o script em uma página de teste, com contas fictí
 
 1. **Instale um gerenciador de userscripts:** [Tampermonkey](https://www.tampermonkey.net/), Violentmonkey ou Greasemonkey.
 2. **Abra o link de instalação** e confirme no gerenciador: **[instagram-unfollowers.user.js](https://github.com/RudaGabriel/instagram-unfollowers-rgtools/releases/latest/download/instagram-unfollowers.user.js)**.
-3. **Acesse o [instagram.com](https://www.instagram.com/).** O painel **RG Tools** é exibido à esquerda, próximo ao topo da tela.
+3. **Acesse o [instagram.com](https://www.instagram.com/).** O painel **RG Tools** fica recolhido em uma aba na borda esquerda, no meio da altura da tela. Selecione a aba para abri-lo.
 
 > **Observação:** existe um único release, chamado `latest`. O arquivo dele é substituído a cada atualização; por isso, o link acima sempre instala a versão mais recente.
 
@@ -84,19 +84,19 @@ As capturas foram feitas com o script em uma página de teste, com contas fictí
 
 | Controle | Função |
 |---|---|
-| <img src="assets/icones/lote.svg" alt="" width="18" height="18" align="absmiddle"> **Detectar quem não segue de volta** | Abre o aplicativo InstagramUnfollowers. Para iniciar a verificação, selecione **Run Scan**. |
-| <img src="assets/icones/uso.svg" alt="" width="18" height="18" align="absmiddle"> **Marcar todos** | Seleciona os resultados de todas as páginas. Durante a marcação, o botão passa a ser **Parar**. |
+| <img src="assets/icones/lote.svg" alt="" width="18" height="18" align="absmiddle"> **Detectar quem não segue de volta** | Abre o aplicativo InstagramUnfollowers. Para iniciar a verificação, selecione **Iniciar verificação**. Com uma lista na tela, o botão passa a ser **Verificar novamente**. Enquanto a função **Seguir continuamente** está ativada, o aplicativo não é aberto, e um aviso pede que ela seja desativada antes. |
+| <img src="assets/icones/uso.svg" alt="" width="18" height="18" align="absmiddle"> **Marcar todos** | Seleciona os resultados de todas as páginas. Durante a marcação, o botão passa a ser **Parar**; com todos selecionados, passa a ser **Desmarcar todos**. |
 | <img src="assets/icones/anuncios.svg" alt="" width="18" height="18" align="absmiddle"> **Ocultar anúncios** | Ativa ou desativa o filtro de publicações patrocinadas. |
-| <img src="assets/icones/reduzir.svg" alt="" width="18" height="18" align="absmiddle"> **Reduzir lista** | Exibe a lista do aplicativo com 70% do tamanho. A página do Instagram não é alterada. |
+| <img src="assets/icones/reduzir.svg" alt="" width="18" height="18" align="absmiddle"> **Reduzir lista** | Exibe a lista do aplicativo com 70% do tamanho e passa a ser **Aumentar lista**, que retorna a 100%. A página do Instagram não é alterada. |
 | <img src="assets/icones/topo.svg" alt="" width="18" height="18" align="absmiddle"> **Voltar ao topo** | Ativa ou desativa o botão que retorna ao início da página. |
 | <img src="assets/icones/seguir.svg" alt="" width="18" height="18" align="absmiddle"> **Seguir continuamente** | Ativa ou desativa a função, que opera somente em `/explore/people/`. |
 | <img src="assets/icones/atualizacao.svg" alt="" width="18" height="18" align="absmiddle"> **Verificar atualizações** (topo) | Verifica imediatamente se há versão nova. |
 | <img src="assets/icones/configuracoes.svg" alt="" width="18" height="18" align="absmiddle"> **Configurações** (topo) | Abre a janela de configurações. |
-| <img src="assets/icones/minimizar.svg" alt="" width="18" height="18" align="absmiddle"> **Minimizar** (topo) | Recolhe o painel em uma barra compacta, com os botões **Verificar atualizações** e **Restaurar**. |
+| <img src="assets/icones/minimizar.svg" alt="" width="18" height="18" align="absmiddle"> **Recolher para a borda** (topo) | Recolhe o painel na aba da borda esquerda. A tecla Esc tem o mesmo efeito. |
 
-Para mover o painel, arraste-o pelo topo. A posição é mantida entre as visitas. Enquanto o aplicativo InstagramUnfollowers está aberto, o painel é exibido como uma barra no rodapé da tela; ao fechar o aplicativo, ele retorna ao tamanho e à posição anteriores.
+O painel é aberto junto à borda esquerda, e o estado aberto ou recolhido é mantido entre as visitas. Ao abrir o aplicativo InstagramUnfollowers, o painel é recolhido e pode ser aberto sobre ele, com a quantidade de contas marcadas e as pausas de segurança no status.
 
-> **Idioma do aplicativo:** o InstagramUnfollowers está disponível somente em inglês, espanhol e turco. Em navegadores em português, ele é aberto em inglês, e um aviso é exibido na primeira vez.
+> **Idioma:** na barra do aplicativo, o botão com o código do idioma abre a lista English, Español, Türkçe e Português (Brasil). A escolha vale também para o painel e os avisos e é mantida entre as visitas.
 
 <a id="lote"></a>
 
@@ -110,7 +110,9 @@ O aplicativo lista as contas que não seguem de volta e deixa de seguir, em sequ
 | Limite de 24 horas | Por padrão, no máximo **200 contas** deixam de ser seguidas em qualquer período de 24 horas. |
 | Bloqueio ou pedido de verificação do Instagram | A fila é interrompida, e as novas ações ficam em espera por 24 horas. |
 | Sessão recusada pelo Instagram | A fila é interrompida. Recarregue a página, entre na conta novamente e repita a operação. |
-| Contas da lista de proteção (Whitelist) | Não são incluídas no lote. |
+| Contas da lista de proteção | Não são incluídas no lote. |
+| Consulta antes de cada conta | O Instagram é consultado para confirmar se a conta segue o usuário. Quem segue é mantido e não conta no limite. |
+| Consulta sem resposta válida | A conta é mantida. Após 3 falhas seguidas, a fila é interrompida, com o motivo na mensagem. |
 | Verificação incompleta | A opção de deixar de seguir é bloqueada até que uma nova verificação seja concluída. |
 | Verificação salva por uma versão antiga | É ignorada. Realize a verificação novamente uma vez. |
 
@@ -166,7 +168,7 @@ A versão web do Instagram não lista as solicitações para seguir enviadas pel
 1. No Instagram, acesse *Central de Contas > Suas informações e permissões > Exportar suas informações*.
 2. Escolha a exportação para o dispositivo, selecione somente **Seguidores e seguindo** e defina o formato **JSON**.
 3. Quando a exportação estiver pronta, baixe o arquivo e localize `pending_follow_requests.json`, na pasta `connections/followers_and_following`.
-4. No painel, selecione **Detectar quem não segue de volta** e arraste o arquivo para a área **Manage Pending Requests** para revisar e cancelar as solicitações.
+4. No painel, selecione **Detectar quem não segue de volta** e arraste o arquivo para a área **Gerenciar solicitações pendentes** para revisar e cancelar as solicitações. Quem já aceitou a solicitação só deixa de ser seguido após a consulta que confirma que a conta não segue o usuário.
 
 ---
 
@@ -219,6 +221,7 @@ O código percorre as seguintes etapas, do projeto original até o navegador:
 - `.github/workflows/keepalive.yml`: commit mensal de manutenção, que mantém ativas as execuções agendadas.
 - `scripts/sync-upstream.mjs`: confere o código do projeto original, monta o userscript e o publica.
 - `scripts/upstream-patches.mjs`: ajustes aplicados ao código aprovado.
+- `scripts/upstream-pt.mjs`: textos do aplicativo em português do Brasil.
 - `scripts/upstream-runtime.js`: código de apoio inserido antes do código aprovado na `GETFL()`.
 - `scripts/release.sh`: mantém o release único `latest`.
 - `status/latest.json`: estado da publicação, lido pelo userscript.
@@ -247,7 +250,7 @@ O GitHub desativa as execuções agendadas após 60 dias sem atividade no reposi
 ## <img src="assets/icones/seguranca.svg" alt="" width="24" height="24" align="absmiddle"> Segurança e privacidade
 
 - **Nenhuma senha solicitada.** O script utiliza a sessão do Instagram já aberta no navegador e nunca solicita credenciais.
-- **Dados no navegador.** As configurações, os contadores e a posição do painel ficam no `localStorage` e no armazenamento do gerenciador de userscripts.
+- **Dados no navegador.** As configurações, os contadores e o estado do painel ficam no `localStorage` e no armazenamento do gerenciador de userscripts.
 - **Acesso externo restrito.** Para atualizações e estado, o script acessa somente o GitHub (`gist.github.com`, `gist.githubusercontent.com` e `raw.githubusercontent.com`).
 - **Conteúdo tratado.** Os nomes e links lidos do Instagram são escapados antes da exibição no painel e nos avisos.
 - **Token restrito ao GitHub Actions.** O `GIST_TOKEN` é usado somente nos fluxos e não deve ser incluído no userscript, em arquivos do repositório nem em registros de execução.

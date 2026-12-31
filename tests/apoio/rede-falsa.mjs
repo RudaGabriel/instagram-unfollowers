@@ -19,7 +19,7 @@ globalThis.fetch = async (endereco, opcoes = {}) => {
     if (url.host === "dono.github.io") {
         if (cenario.paginaStatus) return new Response("erro", { status: cenario.paginaStatus });
         const script = JSON.stringify(cenario.bundle).slice(1, -1);
-        return new Response(cenario.pagina ?? `<script>const instagramScript = "${script}";//__END_OF_SCRIPT__\n</script>`);
+        return new Response(`<script>const instagramScript = "${script}";//__END_OF_SCRIPT__\n</script>`);
     }
     if (url.host === "gist.githubusercontent.com") return new Response(cenario.gist);
     if (url.host === "api.github.com" && url.pathname.startsWith("/gists/") && metodo === "PATCH") {
