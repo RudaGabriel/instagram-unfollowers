@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/social-preview.png" alt="Instagram Unfollowers: see who doesn't follow you back, with a self-updating Tampermonkey userscript" width="100%">
+  <img src="assets/banner-en.png" alt="Instagram Unfollowers: identify who does not follow you back on Instagram, with safety limits, directly in the browser" width="100%">
 </p>
 
 <h1 align="center">
@@ -8,230 +8,326 @@
 </h1>
 
 <p align="center">
-  See who doesn't follow you back on Instagram, hide sponsored posts, and keep the script up to date on its own. A userscript for Tampermonkey, Violentmonkey, and Greasemonkey.
+  Userscript that identifies who does not follow you back on Instagram, allows unfollowing in batches with safety limits, and hides sponsored posts.
 </p>
 
 <p align="center">
-  <img alt="userscript: v8.5.9" src="https://img.shields.io/badge/userscript-v8.5.9-6366F1?style=flat">
-  <img alt="release: latest" src="https://img.shields.io/badge/release-latest-8B5CF6?style=flat">
-  <img alt="sync: every 15 min" src="https://img.shields.io/badge/sync-every%2015%20min-22C55E?style=flat">
-  <img alt="languages: en-US | pt-BR" src="https://img.shields.io/badge/languages-en--US%20%7C%20pt--BR-0EA5E9?style=flat">
+  <img alt="codebase: v8.5.9" src="https://img.shields.io/badge/codebase-v8.5.9-6366F1?style=flat">
+  <img alt="platform: instagram.com" src="https://img.shields.io/badge/platform-instagram.com-0E7490?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPGNpcmNsZSBjeD0nMTInIGN5PScxMicgcj0nOScvPjxwYXRoIGQ9J00zIDEyaDE4Jy8%2BPHBhdGggZD0nTTEyIDNjMi42IDIuNiAzLjggNS42IDMuOCA5cy0xLjIgNi40LTMuOCA5Yy0yLjYtMi42LTMuOC01LjYtMy44LTlTOS40IDUuNiAxMiAzeicvPjwvc3ZnPg%3D%3D">
+  <img alt="languages: en-US | pt-BR" src="https://img.shields.io/badge/languages-en--US%20%7C%20pt--BR-16A34A?style=flat">
+  <img alt="sync: automatic" src="https://img.shields.io/badge/sync-automatic-0891B2?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTIwLjUgMTJhOC41IDguNSAwIDEgMS0yLjUtNicvPjxwYXRoIGQ9J00yMC41IDR2NWgtNScvPjwvc3ZnPg%3D%3D">
+  <a href="https://github.com/RudaGabriel/instagram-unfollowers-rgtools/actions/workflows/ci.yml"><img alt="CI: status of the checks on the main branch" src="https://img.shields.io/github/actions/workflow/status/RudaGabriel/instagram-unfollowers-rgtools/ci.yml?branch=main&style=flat&label=CI&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPGNpcmNsZSBjeD0nMTInIGN5PScxMicgcj0nOScvPjxwYXRoIGQ9J004LjIgMTIuNGwyLjYgMi42IDUtNS4yJy8%2BPC9zdmc%2B"></a>
   <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-6B7280?style=flat"></a>
 </p>
 
 <p align="center">
-  <img alt="Tampermonkey" src="https://img.shields.io/badge/Tampermonkey-supported-00485B?style=flat&logo=tampermonkey&logoColor=white">
-  <img alt="Violentmonkey" src="https://img.shields.io/badge/Violentmonkey-supported-1E2A3A?style=flat">
-  <img alt="Greasemonkey" src="https://img.shields.io/badge/Greasemonkey-supported-6B8E23?style=flat">
-  <img alt="JavaScript: ES2022" src="https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?style=flat&logo=javascript&logoColor=black">
-  <img alt="CSS" src="https://img.shields.io/badge/CSS-1572B6?style=flat&logo=css&logoColor=white">
-  <img alt="SVG: icons" src="https://img.shields.io/badge/SVG-icons-FFB13B?style=flat&logo=svg&logoColor=black">
-  <img alt="Node.js: 26" src="https://img.shields.io/badge/Node.js-26-339933?style=flat&logo=nodedotjs&logoColor=white">
-  <img alt="GitHub Actions: sync and release" src="https://img.shields.io/badge/GitHub%20Actions-sync%20and%20release-2088FF?style=flat&logo=githubactions&logoColor=white">
-  <img alt="GitHub Gist: update channel" src="https://img.shields.io/badge/GitHub%20Gist-update%20channel-181717?style=flat&logo=github&logoColor=white">
+  <a href="#instalacao">Install</a> | <a href="#uso">Usage</a> | <a href="#lote">Batch unfollow</a> | <a href="#configuracoes">Settings</a> | <a href="#anuncios">Hide ads</a> | <a href="#seguir">Continuous following</a> | <a href="#pendentes">Pending requests</a> | <a href="#atualizacoes">Updates</a> | <a href="#seguranca">Security</a> | <a href="#problemas">Troubleshooting</a>
 </p>
 
-Instagram doesn't show, in one place, who stopped following you or never followed you back. **Instagram Unfollowers** adds a floating panel to instagram.com that opens the InstagramUnfollowers app, lists those accounts, and lets you unfollow them in batches, along with tools that make the feed easier to use.
+<p align="center">
+  <img src="assets/icones/tecnologias.svg" alt="" width="18" height="18" align="absmiddle"> <b>English</b> | <a href="README.pt-BR.md">Português</a>
+</p>
 
-A GitHub Actions workflow checks the InstagramUnfollowers project every 15 minutes. A new build from that project is published here only after it is approved in a pull request. The approved build is then injected into this userscript and published to a Gist and to a single release. In the browser, the script checks for new versions on its own and shows an install link; Tampermonkey does the installation.
+Instagram does not show, in one place, the accounts that stopped following you or never followed you back. **Instagram Unfollowers** adds to instagram.com a **floating panel** that opens the InstagramUnfollowers app, lists those accounts, and allows you to **unfollow them in batches**, with a limit every 24 hours and a whitelist. The panel also hides sponsored posts and provides other browsing tools.
 
-## Contents
+![List of accounts that do not follow you back in the InstagramUnfollowers app, with the RG Tools panel open on the right](assets/capturas/principal-en.png)
 
-- [Features](#features)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Settings](#settings)
-- [Anti-ads](#anti-ads)
-- [Continuous follow and limits](#continuous-follow-and-limits)
-- [Pending follow requests](#pending-follow-requests)
-- [Automatic updates](#automatic-updates)
-- [How it works](#how-it-works)
-- [Repository setup](#repository-setup)
-- [Security and privacy](#security-and-privacy)
-- [Known limitations](#known-limitations)
-- [Troubleshooting](#troubleshooting)
-- [Development](#development)
-- [Credits and license](#credits-and-license)
+## <img src="assets/icones/capturas.svg" alt="" width="24" height="24" align="absmiddle"> Screenshots
 
-## Features
+The screenshots were taken with the script on a test page, using fictitious accounts. They show the English version of the panel and of the InstagramUnfollowers app.
 
-- **Detect Unfollowers.** Opens the InstagramUnfollowers app inside Instagram to list who doesn't follow you back, with search, filters, a whitelist, and batch unfollow.
-- **Mark all.** Selects every result across all pages in one click, and stops when there are no pages left.
-- **Anti-ads.** Hides sponsored posts the moment they appear, in any language, without breaking feed scrolling. See [Anti-ads](#anti-ads).
-- **Continuous follow.** Follows suggested accounts at a safe pace, within hourly and daily limits, and stops at Instagram's first warning. See [Continuous follow and limits](#continuous-follow-and-limits).
-- **Pending follow requests.** Reviews and cancels the requests you sent, from Instagram's data export. See [Pending follow requests](#pending-follow-requests).
-- **Zoom out and Scroll up.** A compact view of the feed and a back-to-top button centered at the bottom of the screen.
-- **Settings.** Follow interval and limits, automatic update checks, and their frequency, with a restore defaults option.
-- **Restore panel.** A Tampermonkey menu command that brings the panel back to its default position if it ends up off screen.
-- **Always current.** The script checks for new versions on its own and shows an install link when one is available. See [Automatic updates](#automatic-updates).
-- **Two languages.** Portuguese for any Portuguese browser locale (pt-BR, pt-PT, and others) and US English for everything else, detected automatically.
-- **Modern interface.** A draggable glass panel, minimizable to a compact bar, with toasts, modals, and SVG icons only.
+| Home screen | Results list |
+|---|---|
+| ![Home screen of the app, with the Run Scan button, the Manage Pending Requests area, and the panel bar at the bottom of the screen](assets/capturas/inicial-en.png) | ![Scan result, with filters, counters, three selected accounts, and the Unfollow button](assets/capturas/lista-en.png) |
 
-## Installation
+| Script panel | Settings |
+|---|---|
+| ![RG Tools panel with the buttons Detect who does not follow back, Select all, Hide ads, Reduce list, Back to top, and Continuous following](assets/capturas/painel-en.png) | ![Settings window with the interval, the follow limits, and the update options](assets/capturas/configuracoes-en.png) |
 
-1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/), Violentmonkey, or Greasemonkey.
-2. Open the latest build and confirm the installation:
+**Pending follow requests:** the follow requests sent by the user are read from Instagram's data export and can be reviewed and cancelled in batches:
 
-   **https://github.com/RudaGabriel/instagram-unfollowers-rgtools/releases/latest/download/instagram-unfollowers.user.js**
+<p align="center">
+  <img src="assets/capturas/pedidos-en.png" alt="Pending Requests screen with requests grouped by month, batch verification, and the Cancel / Unfollow button" width="640">
+</p>
 
-3. Open [instagram.com](https://www.instagram.com/). The **RG Tools** panel appears on the left, near the top of the screen.
+## <img src="assets/icones/recursos.svg" alt="" width="24" height="24" align="absmiddle"> Features
 
-There is a single release, tagged `latest`. Its file is replaced on every update, so the link above always installs the newest build.
+- **Detect who does not follow back.** Opens the InstagramUnfollowers app inside Instagram and lists the accounts that do not follow you back, with search, filters, a whitelist, and an option to unfollow in batches.
+- **Select all.** Selects the results of all pages in the list and ends when there are no more pages.
+- **Hide ads.** Hides sponsored posts as soon as they are displayed, in any language, without interrupting feed scrolling. See [Hide ads](#anuncios).
+- **Continuous following.** Follows suggested accounts at a set interval, within hourly and daily limits, and stops at the first Instagram warning. See [Continuous following](#seguir).
+- **Pending follow requests.** Allows you to review and cancel the requests sent, based on the Instagram data export. See [Pending follow requests](#pendentes).
+- **Reduce list and Back to top.** Shows the app list at 70% of its size and adds, at the center of the bottom of the screen, a button to return to the top of the page.
+- **Settings.** Groups the interval and limits of the Continuous following function, the automatic update check and its frequency, with an option to restore the defaults.
+- **Restore panel.** Command in the Tampermonkey menu that returns the panel to its default position if it goes off screen.
+- **Update notice.** The script checks for a new version and shows an install link when one is available. See [Updates](#atualizacoes).
+- **Two languages.** Uses Portuguese for any Portuguese variant of the browser language (pt-BR, pt-PT, and others) and US English for the rest, with automatic detection.
+- **Standardized interface.** The panel is translucent, can be moved and minimized, and all icons are drawn in SVG.
 
-## Usage
+<a id="instalacao"></a>
 
-| Control | What it does |
-| --- | --- |
-| **Detect Unfollowers** | Opens the InstagramUnfollowers app to scan who doesn't follow you back. |
-| **Mark all** | Selects every result on every page. Click again to stop. |
-| **Anti-ads** | Turns the sponsored post filter on or off. |
-| **Zoom out** | Shrinks the page for a wider view of the feed. |
-| **Scroll up** | Shows the back-to-top button. |
-| **Continuous follow** | Starts or stops automated following on `/explore/people/`. |
-| **Update** (header) | Checks for a new version now. |
-| **Settings** (header) | Opens the settings window. |
-| **Minimize** (header) | Collapses the panel to a compact bar with the update and restore buttons. |
+## <img src="assets/icones/instalacao.svg" alt="" width="24" height="24" align="absmiddle"> Installation in 3 steps
 
-Drag the panel by its header to move it. The position is remembered between visits. When the InstagramUnfollowers app is open, the panel becomes a bar at the bottom of the screen and returns to its previous size and place when you close the app.
+> **Requirements:** a browser with a userscript manager and an Instagram account with an active session.
 
-The InstagramUnfollowers app is available in English, Spanish, and Turkish only. On a Portuguese browser it opens in English and shows a notice the first time.
+1. **Install a userscript manager:** [Tampermonkey](https://www.tampermonkey.net/), Violentmonkey, or Greasemonkey.
+2. **Open the install link** and confirm in the manager: **[instagram-unfollowers.user.js](https://github.com/RudaGabriel/instagram-unfollowers-rgtools/releases/latest/download/instagram-unfollowers.user.js)**.
+3. **Open [instagram.com](https://www.instagram.com/).** The **RG Tools** panel appears on the left, near the top of the screen.
 
-### Batch unfollow
+> **Note:** there is a single release, named `latest`. Its file is replaced on each update; therefore, the link above always installs the most recent version.
 
-The app lists the accounts that don't follow you back and unfollows them in batches. The batch has these limits and stops:
+---
 
-- **Stop** halts the queue at any time.
-- By default, at most 200 unfollows in any 24-hour window.
-- When Instagram blocks an action or asks for a checkpoint, the queue stops and new actions wait 24 hours.
-- When Instagram refuses your session, the queue stops. Reload the page, log in again, and retry.
-- Accounts on your whitelist are left out of the batch.
-- An incomplete scan blocks unfollow until you scan again. A scan saved by an older version is ignored, so scan once more.
+<a id="uso"></a>
 
-## Settings
+## <img src="assets/icones/uso.svg" alt="" width="24" height="24" align="absmiddle"> Panel usage
 
-| Option | Default | Range |
-| --- | --- | --- |
-| Continuous follow interval | 2 minutes | 1 to 60 minutes |
-| Follow limit per hour | 20 | 1 to 30 |
-| Follow limit every 24 hours | 100 | 1 to 200 |
-| Check for updates automatically | On | On or off |
-| Check frequency | 1 hour | 1 to 24 hours |
+| Control | Function |
+|---|---|
+| <img src="assets/icones/lote.svg" alt="" width="18" height="18" align="absmiddle"> **Detect who does not follow back** | Opens the InstagramUnfollowers app. To start the scan, select **Run Scan**. |
+| <img src="assets/icones/uso.svg" alt="" width="18" height="18" align="absmiddle"> **Select all** | Selects the results on all pages. During selection, the button becomes **Stop**. |
+| <img src="assets/icones/anuncios.svg" alt="" width="18" height="18" align="absmiddle"> **Hide ads** | Turns the sponsored post filter on or off. |
+| <img src="assets/icones/reduzir.svg" alt="" width="18" height="18" align="absmiddle"> **Reduce list** | Shows the app list at 70% of its size. The Instagram page is not changed. |
+| <img src="assets/icones/topo.svg" alt="" width="18" height="18" align="absmiddle"> **Back to top** | Turns the button that returns to the top of the page on or off. |
+| <img src="assets/icones/seguir.svg" alt="" width="18" height="18" align="absmiddle"> **Continuous following** | Starts or stops the function, which operates only on `/explore/people/`. |
+| <img src="assets/icones/atualizacao.svg" alt="" width="18" height="18" align="absmiddle"> **Update** (header) | Checks for a new version now. |
+| <img src="assets/icones/configuracoes.svg" alt="" width="18" height="18" align="absmiddle"> **Settings** (header) | Opens the settings window. |
+| <img src="assets/icones/minimizar.svg" alt="" width="18" height="18" align="absmiddle"> **Minimize** (header) | Collapses the panel to a compact bar with the **Update** and **Restore** buttons. |
 
-Saving more than 20 follows per hour or 100 per day shows a risk warning. Limits saved above the current maximums are lowered automatically, and you are told. **Restore defaults** fills in every value from the table above, but the values are kept only after you click **Save**.
+To move the panel, drag it by the top. The position is kept between visits. While the InstagramUnfollowers app is open, the panel is shown as a bar at the bottom of the screen; when the app is closed, the panel returns to its previous size and position.
 
-## Anti-ads
+> **App language:** the InstagramUnfollowers app is available only in English, Spanish, and Turkish. In browsers set to Portuguese, it opens in English and shows a notice the first time.
 
-- **Detection by link.** Every sponsored post carries an ad link. The script hides those posts with CSS at the moment they are rendered, so they never flash on screen and detection works in any language.
-- **Label as a fallback.** When the link is missing, the script looks for the sponsored label ("Sponsored", "Paid partnership", "Patrocinado", "Publicidade", "Parceria paga") and checks again as the post finishes loading.
-- **Scrolling stays smooth.** Ads are collapsed instead of removed from the layout, and the browser's scroll anchoring is turned off on the feed while Anti-ads is on. This keeps Instagram's infinite feed loading normally.
+<a id="lote"></a>
 
-## Continuous follow and limits
+### <img src="assets/icones/lote.svg" alt="" width="20" height="20" align="absmiddle"> Batch unfollow
 
-> **Warning:** following accounts automatically violates Instagram's Terms of Use and may lead to a temporary action block or account suspension. Instagram doesn't publish official limits; the defaults below are conservative. Use it at your own risk. Limits lower the risk; they don't remove it.
+The app lists the accounts that do not follow you back and unfollows the selected accounts, one after another. The queue follows these protections:
 
-- Runs only on `/explore/people/` and asks for confirmation before it starts.
-- Follows one suggested account per interval, within the hourly and daily limits. The count survives page reloads.
-- Stops at once when Instagram shows a limit or block warning, and recommends waiting 24 to 48 hours.
-- Reloads the page at most 3 times in 10 minutes when the suggestions list doesn't load, then stops with a warning.
+| Situation | Behavior |
+|---|---|
+| Manual interruption | The **Stop** button halts the queue at any time. |
+| 24-hour limit | By default, at most **200 accounts** are unfollowed in any 24-hour period. |
+| Instagram block or verification request | The queue stops, and new actions wait for 24 hours. |
+| Session refused by Instagram | The queue stops. Reload the page, log in again, and repeat the operation. |
+| Whitelist accounts | Not included in the batch. |
+| Incomplete scan | The unfollow option is blocked until a new scan is completed. |
+| Scan saved by an earlier version | It is ignored. Run the scan again once. |
 
-## Pending follow requests
+---
 
-Instagram's web version doesn't list the follow requests you sent, so the script reads them from your data export:
+<a id="configuracoes"></a>
 
-1. On Instagram, open **Accounts Center → Your information and permissions → Export your information**.
-2. Choose **Export to device**, select only **Followers and following**, and pick the **JSON** format.
-3. When the export is ready, download it and find `connections/followers_and_following/pending_follow_requests.json`.
-4. Click **Detect Unfollowers** and drag the file into the **Manage Pending Requests** box to review and cancel requests.
+## <img src="assets/icones/configuracoes.svg" alt="" width="24" height="24" align="absmiddle"> Settings
 
-## Automatic updates
+| Option | Default | Accepted values |
+|---|---|---|
+| Continuous following interval | 2 minutes | 1 to 60 minutes |
+| Limit of accounts followed per hour | 20 | 1 to 30 |
+| Limit of accounts followed every 24 hours | 100 | 1 to 200 |
+| Check for updates automatically | Enabled | Enabled or disabled |
+| Update check frequency | 1 hour | 1 to 24 hours |
 
-1. Every 15 minutes, the **Sync Instagram Unfollowers upstream** workflow checks the latest build published by the InstagramUnfollowers project and compares it with the approved copy in `upstream/`. GitHub can delay scheduled runs by hours; delays of 4 to 8 hours were observed.
-2. A build that differs from the approved one is **not** published. The workflow opens one issue, or updates the open one, asking for review. A closed issue is not reopened for the same build.
-3. To approve a new build, run `node scripts/sync-upstream.mjs --approve` on a branch. It saves the build in `upstream/approved-bundle.js` and its SHA-256 in `upstream/approved.json`. Open a pull request and merge it. The merge runs the sync workflow.
-4. When the approved build or the userscript in this repository changes, the workflow injects the build into the userscript, publishes it to the permanent Gist used by `@updateURL`, and replaces the file in the `latest` release.
-5. Each publication gets the version `8.<timestamp>`, where the timestamp is the current time in milliseconds. If that number is not higher than the current version, the last number goes up by one.
-6. The script checks for a new version every hour (configurable). When one is available, the panel and a notice show an install link. Tampermonkey also installs new versions through its own automatic check.
-7. The update check never runs downloaded code and never reloads the page. Installing is done through the install link or by Tampermonkey.
+- **High values.** When more than 20 accounts per hour or 100 per day are saved, a risk warning is shown.
+- **Earlier limits.** Saved values above the current maximums are reduced automatically, and the user is notified.
+- **Restore defaults.** The button fills in the values in the table above, which take effect only after **Save** is selected.
 
-If the upstream page changes format and the build can't be found, the workflow warns, keeps the approved build, and publishes nothing new from the project.
+---
 
-## How it works
+<a id="anuncios"></a>
 
-```
- InstagramUnfollowers (GitHub Pages)
-   └─ sync-upstream.yml, every 15 min ──> scripts/sync-upstream.mjs
-                                            ├─ compares with upstream/approved.json (SHA-256)
-                                            ├─ base: *.user.js from this repository
-                                            ├─ injects the approved build into GETFL()
-                                            ├─ Gist (@updateURL / @downloadURL)
-                                            ├─ scripts/release.sh ──> release "latest"
-                                            └─ status/latest.json
- Browser (Tampermonkey) ──> checks the Gist hourly ──> install link ──> Tampermonkey installs
-```
+## <img src="assets/icones/anuncios.svg" alt="" width="24" height="24" align="absmiddle"> Hide ads
 
-| File | Purpose |
-| --- | --- |
-| `Instagram_Doesnt_Follow_You_Back_v*.user.js` | The userscript base code. The workflow injects the approved build into `GETFL()`. |
-| `upstream/approved.json`, `upstream/approved-bundle.js` | The approved build of the InstagramUnfollowers project and its SHA-256. |
-| `.github/workflows/sync-upstream.yml` | Scheduled and manual sync, Gist update, and release. |
-| `.github/workflows/ci.yml` | Checks for pull requests and pushes to `main`: syntax, build, and tests. |
-| `.github/workflows/keepalive.yml` | Monthly maintenance commit that keeps scheduled runs active. |
-| `scripts/sync-upstream.mjs` | Compares the upstream build, builds the userscript, and publishes it. |
-| `scripts/upstream-patches.mjs` | Adjustments applied to the approved build. |
-| `scripts/upstream-runtime.js` | Support code placed before the build in `GETFL()`. |
-| `scripts/release.sh` | Maintains the single `latest` release. |
-| `status/latest.json` | Publication status read by the userscript. |
-| `assets/` | Project icon (SVG and PNG) and social preview image. |
-| `LICENSE` | MIT license of this repository. |
-| `THIRD_PARTY_NOTICES` | License of the bundled InstagramUnfollowers code. |
-| `CHANGELOG.md` | Notable changes, starting with the unreleased section. |
+- **Detection by link.** Sponsored posts contain an ad link. The script hides them with CSS at the moment they are displayed, in any language.
+- **Label as reinforcement.** When the link is not found, the script looks for the sponsored label (for example, "Patrocinado", "Publicidade", "Parceria paga", "Sponsored" or "Paid partnership") and checks again while the post finishes loading.
+- **Scrolling preserved.** Ads are collapsed, not removed from the page structure, and the browser's scroll anchoring is turned off on the feed while the function is on. This keeps Instagram's feed loading normally.
 
-## Repository setup
+---
+
+<a id="seguir"></a>
+
+## <img src="assets/icones/seguir.svg" alt="" width="24" height="24" align="absmiddle"> Continuous following
+
+> **Warning:** following accounts automatically violates Instagram's Terms of Use and may result in a temporary action block or account suspension. Instagram does not publish official limits, and the default values of this script are conservative. Use is the user's responsibility. The limits reduce the risk, but do not eliminate it.
+
+- **Page and confirmation.** The function operates only on `/explore/people/` and asks for confirmation before it starts.
+- **Pace.** Each suggested account is followed after an interval, within the hourly and daily limits. The count is kept after the page is reloaded.
+- **Stop on warning.** The function stops at once when Instagram shows a limit or block warning. Waiting at least 24 to 48 hours is recommended.
+- **List not loaded.** The page is reloaded at most 3 times in 10 minutes when the suggestions list does not load. Then the function stops, and a warning is shown.
+
+---
+
+<a id="pendentes"></a>
+
+## <img src="assets/icones/pendentes.svg" alt="" width="24" height="24" align="absmiddle"> Pending follow requests
+
+The web version of Instagram does not list the follow requests sent by the user. For this reason, the script reads them from the data export:
+
+1. On Instagram, open *Accounts Center > Your information and permissions > Export your information*.
+2. Choose the export to device, select only **Followers and following**, and set the format to **JSON**.
+3. When the export is ready, download it and locate `pending_follow_requests.json` in the `connections/followers_and_following` folder.
+4. In the panel, select **Detect who does not follow back** and drag the file into the **Manage Pending Requests** area to review and cancel the requests.
+
+---
+
+<a id="atualizacoes"></a>
+
+## <img src="assets/icones/atualizacao.svg" alt="" width="24" height="24" align="absmiddle"> Updates
+
+The script checks every hour for a new version; the frequency can be changed in [Settings](#configuracoes). When a new version is available, the panel and a notice show an install link. Tampermonkey also installs new versions through its own automatic check.
+
+> **Guarantee:** the update check never runs downloaded code and never reloads the page. Installation is done through the install link or by Tampermonkey.
+
+<details>
+<summary><b>How versions are published</b></summary>
+
+1. The **Sync Instagram Unfollowers upstream** workflow is scheduled to check every 15 minutes the version published by the InstagramUnfollowers project and compare it with the approved copy in `upstream/`. GitHub can delay scheduled runs by several hours; delays of 4 to 8 hours have been observed.
+2. A version that differs from the approved one is **not** published. The workflow opens an issue asking for review, or updates the issue already open. A closed issue is not reopened for the same version.
+3. When the approved version or the userscript in this repository changes, the workflow inserts the approved code into the userscript, publishes the result to the permanent Gist used by `@updateURL`, and replaces the file in the `latest` release.
+4. Each publication receives the version `8.<timestamp>`, where the timestamp is the current time in milliseconds. If that value is not greater than the current version, the last number of the current version is increased by one.
+
+If the page of the original project changes format and the code cannot be found, the workflow issues a warning, keeps the approved version, and does not publish any new code from the project.
+</details>
+
+<details>
+<summary><b>How to approve a new version of the upstream project</b></summary>
+
+1. On a branch, run `node scripts/sync-upstream.mjs --approve`. The command writes the code to `upstream/approved-bundle.js` and the corresponding SHA-256 to `upstream/approved.json`.
+2. Review the changes and open a pull request.
+3. Merge it, which starts the sync workflow.
+</details>
+
+---
+
+## <img src="assets/icones/funcionamento.svg" alt="" width="24" height="24" align="absmiddle"> How it is organized
+
+The code goes through the following steps, from the original project to the browser:
+
+1. **Check.** Scheduled every 15 minutes, GitHub Actions compares, by SHA-256, the code published by the InstagramUnfollowers project with the approved code.
+2. **Assembly.** `scripts/sync-upstream.mjs` inserts the approved code into the `GETFL()` function of the userscript in this repository.
+3. **Publication.** The result is sent to the Gist and to the `latest` release, and the state is recorded in `status/latest.json`.
+4. **Notice.** In the browser, the script checks the Gist every hour and shows the install link when a new version is available.
+5. **Installation.** The new version is installed by Tampermonkey.
+
+<details>
+<summary><b>Repository files</b></summary>
+
+- `Instagram_Doesnt_Follow_You_Back_v*.user.js`: base code of the userscript, into which the workflow inserts the approved code.
+- `upstream/approved.json` and `upstream/approved-bundle.js`: approved code of the InstagramUnfollowers project and the corresponding SHA-256.
+- `.github/workflows/sync-upstream.yml`: scheduled and manual synchronization, update of the Gist and the release.
+- `.github/workflows/ci.yml`: checks on pull requests and on pushes to `main`: syntax, assembly, and tests.
+- `.github/workflows/keepalive.yml`: monthly maintenance commit, which keeps the scheduled runs active.
+- `scripts/sync-upstream.mjs`: checks the code of the original project, assembles the userscript, and publishes it.
+- `scripts/upstream-patches.mjs`: adjustments applied to the approved code.
+- `scripts/upstream-runtime.js`: support code inserted before the approved code in `GETFL()`.
+- `scripts/release.sh`: maintains the single `latest` release.
+- `status/latest.json`: publication status, read by the userscript.
+- `tests/`: automated tests.
+- `assets/`: project icon (SVG and PNG), banners, section icons, screenshots, and social preview image.
+- `LICENSE`: MIT license of this repository.
+- `THIRD_PARTY_NOTICES`: license of the InstagramUnfollowers code included in the userscript.
+- `CHANGELOG.md`: notable changes, starting with the unreleased section.
+</details>
+
+<details>
+<summary><b>Repository setup</b></summary>
 
 1. Create a classic personal access token with only the `gist` scope.
-2. In the repository, open **Settings → Secrets and variables → Actions** and add a secret named `GIST_TOKEN` with that token.
-3. Open **Actions → Sync Instagram Unfollowers upstream** and click **Run workflow** to validate the first run.
-4. The `RG_REPO` constant in the userscript sets the install link and the status file address. It points to `RudaGabriel/instagram-unfollowers-rgtools`. If you fork this repository or rename it, change that value too.
+2. In the repository, open *Settings > Secrets and variables > Actions* and create a secret named `GIST_TOKEN` with that token.
+3. Open *Actions > Sync Instagram Unfollowers upstream* and select **Run workflow** to validate the first run.
+4. In a fork or after renaming the repository, change the `RG_REPO` constant of the userscript. It defines the address of the install link and of the status file, and points to `RudaGabriel/instagram-unfollowers-rgtools`.
 
-GitHub disables scheduled workflows after 60 days without repository activity. The `keepalive.yml` workflow runs on the 1st of every month, records `status/keepalive.txt`, and confirms the sync workflow is still enabled.
+GitHub disables scheduled runs after 60 days without activity in the repository. The `keepalive.yml` workflow runs on the 1st day of each month, writes `status/keepalive.txt`, and ensures that the synchronization remains enabled.
+</details>
 
-## Security and privacy
+---
 
-- **No password or token in the browser.** The script uses your existing Instagram session and never asks for credentials.
-- **Data stays local.** Settings, counters, and the panel position are kept in your browser (`localStorage` and the userscript manager's storage).
-- **Network access is limited** to GitHub (`gist.github.com`, `gist.githubusercontent.com`, `raw.githubusercontent.com`) for updates and status.
-- **Escaped content.** Names and links read from Instagram are escaped before they reach the panel and the toasts.
-- **Token stays on the runner.** `GIST_TOKEN` is used only inside GitHub Actions and must never be placed in the userscript, repository files, or logs.
+<a id="seguranca"></a>
 
-## Known limitations
+## <img src="assets/icones/seguranca.svg" alt="" width="24" height="24" align="absmiddle"> Security and privacy
 
-- The script never installs a new version by itself. Each update is installed through the install link or by Tampermonkey's own check.
-- The web version of Instagram doesn't list sent follow requests; the data export is required.
-- The sponsored label fallback recognizes only English and Portuguese. Detection by ad link works in any language.
-- Changes to Instagram's interface can affect Anti-ads and continuous follow until the script is adjusted.
-- Automation can lead to an action block or suspension by Instagram. The limits reduce that risk; they do not eliminate it.
+- **No password requested.** The script uses the Instagram session already open in the browser and never asks for credentials.
+- **Data stays local.** Settings, counters, and the panel position are kept in `localStorage` and in the storage of the userscript manager.
+- **Restricted external access.** For updates and status, the script accesses only GitHub (`gist.github.com`, `gist.githubusercontent.com`, and `raw.githubusercontent.com`).
+- **Escaped content.** Names and links read from Instagram are escaped before they are displayed in the panel and in the notices.
+- **Token restricted to GitHub Actions.** `GIST_TOKEN` is used only in the workflows and must not be included in the userscript, in repository files, or in logs.
 
-## Troubleshooting
+---
 
-| Problem | What to do |
-| --- | --- |
-| The panel is gone | Use **Restore panel** in the Tampermonkey menu. |
-| The panel shows an install link | Click it, confirm in Tampermonkey, then reload the Instagram tab. |
-| Continuous follow stopped | Instagram showed a warning or the page failed to load. Wait before turning it on again. |
-| Ads still appear | Make sure Anti-ads is on and the script is on the latest version. |
-| The feed doesn't load while scrolling | Update to the latest version; older versions removed ads from the layout. |
+## <img src="assets/icones/limitacoes.svg" alt="" width="24" height="24" align="absmiddle"> Known limitations
 
-## Development
+- The script does not install new versions by itself. Each update is installed through the install link or by the Tampermonkey check.
+- The web version of Instagram does not list the follow requests sent; the data export is required.
+- The sponsored label check recognizes only Portuguese and English. Detection by ad link works in any language.
+- Changes to the Instagram interface may affect Hide ads and Continuous following until the script is adjusted.
+- Automation may result in an action block or suspension of the account by Instagram. The limits reduce this risk, but do not eliminate it.
 
-- The base userscript lives in the repository root, with an empty `GETFL()` that the workflow fills with the approved build.
-- Each version has its own file name (`Instagram_Doesnt_Follow_You_Back_vX.Y.Z.user.js`) and a header changelog with only the current version.
-- The tests are in `tests/` and run with `node --test tests/*.test.mjs`.
-- Every change goes through a pull request, and every pull request goes through the CI workflow (`.github/workflows/ci.yml`): a syntax check (`node --check`), a build of the userscript, and the tests. Merging into `main` runs the sync workflow when the userscript, `upstream/`, `scripts/`, or `THIRD_PARTY_NOTICES` change.
+---
 
-## Credits and license
+<a id="problemas"></a>
 
-**Instagram Unfollowers** is developed and maintained by **Ruda Gabriel**: the userscript, panel, Anti-ads, continuous follow, settings, update system, and GitHub Actions automation. It is an independent project, not affiliated with Instagram or Meta.
+## <img src="assets/icones/problemas.svg" alt="" width="24" height="24" align="absmiddle"> Troubleshooting
 
-The userscript is released under the [MIT License](LICENSE). It bundles the code of the InstagramUnfollowers project, third-party software that keeps its own MIT license, reproduced in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
+| Symptom | What to do |
+|---|---|
+| The panel does not appear on the screen | Select **Restore panel** in the Tampermonkey menu. |
+| The panel shows an install link | Open the link, confirm in Tampermonkey, and reload the Instagram page. |
+| The Continuous following function was stopped | Instagram displayed a warning, or the page did not load. Wait before enabling it again. |
+| Ads remain visible | Check that **Hide ads** is enabled and that the script is on the latest version. |
+| The feed does not load while scrolling | Install the latest version. Earlier versions removed the ads from the page structure. |
+| The unfollow option is blocked | The scan is incomplete. Run a new scan and wait for it to finish. |
 
-> Português: [README.pt-BR.md](README.pt-BR.md)
+---
+
+## <img src="assets/icones/tecnologias.svg" alt="" width="24" height="24" align="absmiddle"> Technologies
+
+<p align="center">
+  <img alt="Tampermonkey: compatible" src="https://img.shields.io/badge/Tampermonkey-compatible-00485B?style=flat&logo=tampermonkey&logoColor=white">
+  <img alt="Violentmonkey: compatible" src="https://img.shields.io/badge/Violentmonkey-compatible-1E2A3A?style=flat">
+  <img alt="Greasemonkey: compatible" src="https://img.shields.io/badge/Greasemonkey-compatible-6B8E23?style=flat">
+  <img alt="JavaScript: ES2022" src="https://img.shields.io/badge/JavaScript-ES2022-B59F00?style=flat&logo=javascript&logoColor=F7DF1E">
+  <img alt="Node.js: 26" src="https://img.shields.io/badge/Node.js-26-339933?style=flat&logo=nodedotjs&logoColor=white">
+  <img alt="GitHub Actions: sync and release" src="https://img.shields.io/badge/GitHub%20Actions-sync%20and%20release-2088FF?style=flat&logo=githubactions&logoColor=white">
+</p>
+
+| Technology | Purpose |
+|---|---|
+| JavaScript, CSS, and SVG icons | Panel, notices, and dialogs on instagram.com. |
+| InstagramUnfollowers, third-party code | Account checks, list, and queue for unfollowing. |
+| Node.js and GitHub Actions | Assembly, tests, and publication. |
+| GitHub Gist and GitHub Releases | Update channel and install file. |
+
+---
+
+## <img src="assets/icones/desenvolvimento.svg" alt="" width="24" height="24" align="absmiddle"> Tests and development
+
+```bash
+# Runs the tests
+node --test tests/*.test.mjs
+
+# Assembles the userscript in dist/, without publishing
+node scripts/sync-upstream.mjs --build
+```
+
+- The base userscript is in the root of the repository, with an empty `GETFL()` function, filled by the workflow with the approved code.
+- Each version has its own file name (`Instagram_Doesnt_Follow_You_Back_vX.Y.Z.user.js`), and the header contains only the changes of the current version.
+- Every change is made through a pull request and goes through the CI workflow, which checks the syntax with `node --check`, assembles the userscript, and runs the tests.
+- The merge into `main` starts the synchronization when there are changes in the userscript, in `upstream/`, in `scripts/`, or in `THIRD_PARTY_NOTICES`.
+
+The change history is in [`CHANGELOG.md`](CHANGELOG.md).
+
+---
+
+<div align="center">
+
+## <img src="assets/icones/autoria.svg" alt="" width="24" height="24" align="absmiddle"> Authorship and license
+
+**Instagram Unfollowers** is developed and maintained by **Ruda Gabriel**: the userscript, the panel, the Hide ads and Continuous following functions, the settings, the update system, and the GitHub Actions automation.
+
+The userscript includes the code of the InstagramUnfollowers project, third-party software that keeps its own MIT license, reproduced in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
+
+This is an independent project, not affiliated with Instagram or Meta.
+
+Copyright (c) 2026 Ruda Gabriel. Distributed under the [MIT license](LICENSE).
+
+</div>

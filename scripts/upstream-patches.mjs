@@ -5,6 +5,385 @@ import crypto from "node:crypto";
 
 export const sha256 = texto => crypto.createHash("sha256").update(texto, "utf8").digest("hex");
 
+// Textos do app em linguagem formal e sem símbolos: [chave, texto original, texto novo].
+const TEXTOS_DO_APP = {
+    en: [
+        ["launchTitle", "Find the follows that do not follow back.", "Find the accounts that do not follow you back."],
+        ["launchDescription", "Scan your Instagram follows, review risk signals, protect whitelisted accounts, and act only on the users you select.", "Scan the accounts you follow, review risk signals, protect whitelisted accounts, and act only on the accounts you select."],
+        ["scanNoticeBanner", "\u26A1 Fetching accounts in real time...", "Retrieving accounts in real time."],
+        ["copiedToClipboard", "List copied to clipboard!", "The list was copied to the clipboard."],
+        ["unfollowDisabledPartialScan", "Unfollow disabled: the scan did not finish completely.", "Unfollow is disabled because the scan did not finish completely."],
+        ["scanner", "Scanner", "Scan"],
+        ["filters", "Filter", "Filters"],
+        ["noPic", "No Pic", "No Picture"],
+        ["searchPlaceholder", "Search users...", "Search users"],
+        ["filterClearConfirm", "Changing filter options will clear selected users", "Changing the filters clears the selected users."],
+        ["partialScanWarning", "\u26A0\uFE0F Incomplete scan: it was interrupted before every account was checked, so some non-followers may be missing. Mass unfollow is disabled to protect your account.", "Incomplete scan: it was interrupted before every account was checked, so some accounts that do not follow you back may be missing. Unfollow is disabled to protect your account."],
+        ["unfollowConfirm", "Are you sure you want to unfollow the selected accounts?", "Do you want to unfollow the selected accounts?"],
+        ["scanInProgressWait", "Scan in progress: please wait until scan finishes to unfollow.", "A scan is in progress. Wait until it finishes to unfollow."],
+        ["selectAtLeastOneUser", "Must select at least a single user to unfollow", "Select at least one user to unfollow."],
+        ["settingsWarning1", "WARNING: Modifying these settings can lead to your account being banned.", "Changing these settings may lead to restrictions on your account."],
+        ["settingsWarning2", "USE IT AT YOUR OWN RISK!!!!", "Use these settings at your own risk."],
+        ["warningPrefix", "WARNING:", "Warning:"],
+        ["clearWhitelistConfirm", "Are you sure you want to clear your whitelist?", "Do you want to clear your whitelist?"],
+        ["whitelistExported", "Whitelist exported successfully!", "The whitelist was exported."],
+        ["whitelistImported", "Whitelist imported successfully!", "The whitelist was imported."],
+        ["whitelistCleared", "Whitelist cleared!", "The whitelist was cleared."],
+        ["pasteWhitelistPlaceholder", "Paste usernames here (separated by commas, spaces, or newlines)...", "Paste usernames here, separated by commas, spaces, or line breaks."],
+        ["pastedUsersAdded", "Added %s new users to whitelist!", "New users added to the whitelist: %s."],
+        ["noUsers", "No users", "The whitelist is empty."],
+        ["invalidWhitelistFile", "Invalid file format: Expected an array of users", "Invalid file format: a list of users was expected."],
+        ["invalidWhitelistUsers", "Invalid file format: Users missing required fields (id, username)", "Invalid file format: required fields are missing (id, username)."],
+        ["failedToParseWhitelist", "Failed to parse JSON file: %s", "The JSON file could not be read: %s"],
+        ["mergedWhitelist", "Merged successfully! Added %s new users (%s imported, %s duplicates skipped)", "The whitelists were merged. New users: %s. Imported: %s. Duplicates skipped: %s."],
+        ["replacedWhitelist", "Replaced whitelist with %s users", "The whitelist was replaced. Users: %s."],
+        ["allDone", "All DONE!", "The queue has finished."],
+        ["failedToUnfollow", "Failed to unfollow", "Could not unfollow"],
+        ["scanCompleted", "Scanning completed!", "The scan is complete."],
+        ["scanFailedFollowing", "Scan failed: could not load your following list from Instagram.", "The scan failed: the list of accounts you follow could not be loaded from Instagram."],
+        ["scanFailedFollowers", "Scan failed: could not load your followers list from Instagram.", "The scan failed: your list of followers could not be loaded from Instagram."],
+        ["scanAccountChanged", "Instagram account changed. Start a new scan for the current account.", "The Instagram account has changed. Start a new scan for the current account."],
+        ["indexingFollowersProgress", "Indexing followers (%s loaded)...", "Loading followers. Loaded: %s."],
+        ["scanningFollowingProgress", "Checking followed accounts (%s checked)...", "Checking the accounts you follow. Checked: %s."],
+        ["partialScanInterrupted", "Partial scan: checked %s accounts, but scan was interrupted.", "Partial scan: %s accounts were checked before the scan was interrupted."],
+        ["rateLimitPause", "Instagram cooldown active. Pausing for %s seconds before retrying...", "Instagram requested a pause. The scan will try again in %s seconds."],
+        ["sleepingSafety", "Sleeping %s seconds to prevent getting temp blocked", "Waiting %s seconds to reduce the risk of a temporary block."],
+        ["loadedFromCache", "Loaded %s accounts from cache!", "Accounts loaded from the previous scan: %s."],
+        ["actionBlockedWarning", "\u26A0\uFE0F Instagram Action Block detected (feedback_required). Unfollow queue stopped to protect your account.", "Instagram blocked the action (feedback_required). The unfollow queue was stopped to protect your account."],
+        ["scanUnexpectedError", "Scan stopped due to an unexpected error. Check the console for details.", "The scan stopped because of an unexpected error. See the browser console for details."],
+        ["sessionTokenMissing", "Could not find your Instagram session token (csrftoken). Reload Instagram and log in again.", "The Instagram session token (csrftoken) was not found. Reload Instagram and log in again."],
+        ["dragDropPendingJson", "Drag & drop your", "Select or drag"],
+        ["noPendingRequestsFound", "No pending follow requests found in this file.", "No pending follow requests were found in this file."],
+        ["couldNotReadFile", "Could not read the file: %s", "The file could not be read: %s"],
+        ["failedToReadFile", "Failed to read the file", "The file could not be read."],
+        ["selectJsonFile", "Please select a .json file (pending_follow_requests.json).", "Select a .json file (pending_follow_requests.json)."],
+        ["dropJsonFile", "Please drop a .json file (pending_follow_requests.json).", "Drop a .json file (pending_follow_requests.json)."],
+        ["crStatusRunning", "Working…", "Processing"],
+        ["crStatusDone", "Done", "Completed"],
+        ["crLiveScanning", "Scanning… %s/%s · %s left", "Scanning %s of %s. Time remaining: %s."],
+        ["crLiveCancelling", "Cancelling… %s/%s · %s left", "Cancelling %s of %s. Time remaining: %s."],
+        ["crNothingToCopy", "Nothing to copy yet — load a file first", "There is nothing to copy yet. Load a file first."],
+        ["crNothingToExport", "Nothing to export yet — load a file first", "There is nothing to export yet. Load a file first."],
+        ["crCopyFailed", "Could not copy to clipboard", "The list could not be copied to the clipboard."],
+        ["crSessionExpired", "Instagram session expired - log in again and reload the tool", "The Instagram session has expired. Log in again and reload the page."],
+        ["crAccountChanged", "Instagram account changed. Go back and load the file again for the current account.", "The Instagram account has changed. Go back and load the file again for the current account."],
+        ["crKeepsRefusing", "Instagram keeps refusing requests - stopped. Check you are logged in, wait a while and retry", "Instagram continues to refuse the requests, so the queue was stopped. Confirm that you are logged in, wait, and try again."],
+        ["crCooldownRetry", "Instagram cooldown - retry %s/%s", "Instagram requested a pause. Attempt %s of %s."],
+        ["crWaitRecycle", "Wait for the recycle to finish", "Wait until the recycling finishes."],
+        ["crNoUnverifiedLeft", "No unverified requests left to scan", "There are no unverified requests left to scan."],
+        ["crSleepingTempBlock", "Sleeping to prevent getting temp blocked", "Waiting to reduce the risk of a temporary block."],
+        ["crScanStopped", "Scan stopped — %s scanned · %s left", "The scan was stopped. Scanned: %s. Remaining: %s."],
+        ["crPartPending", "%s pending", "pending: %s"],
+        ["crPartFollowing", "%s following", "following: %s"],
+        ["crPartResolved", "%s resolved", "resolved: %s"],
+        ["crPartNotFound", "%s not found", "not found: %s"],
+        ["crPartLeft", "%s left", "remaining: %s"],
+        ["crScanResult", "Scan: %s", "Scan complete: %s."],
+        ["crCsrfMissing", "csrftoken cookie not found — are you logged in to Instagram?", "The csrftoken cookie was not found. Confirm that you are logged in to Instagram."],
+        ["crSelectAccountFirst", "Select at least one account first (scan to find pending/following)", "Select at least one account. Run a scan to find pending requests and followed accounts."],
+        ["crCoolingDown", "Cooling down to avoid a temp block", "Waiting to reduce the risk of a temporary block."],
+        ["crNetworkSkipped", " · %s skipped (could not be confirmed)", " Skipped: %s (could not be confirmed)."],
+        ["crStoppedDone", "Stopped — %s done%s", "The queue was stopped. Processed: %s.%s"],
+        ["crDoneSummary", "Done: %s processed · %s failed%s", "The queue has finished. Processed: %s. Failed: %s.%s"],
+        ["crNotScanned", "%s not found or not yet scanned", "%s was not found or has not been scanned yet."],
+        ["crRecycleRefused", "Instagram is refusing requests right now - %s not recycled, try again later", "Instagram is refusing requests at the moment. %s was not recycled. Try again later."],
+        ["crCancelFailed", "Could not confirm the cancel of %s", "The cancellation of %s could not be confirmed."],
+        ["crRefollowRefused", "Instagram is refusing requests - %s cancelled but not re-followed, marked unverified", "Instagram is refusing requests. The request to %s was cancelled but not sent again, and was marked as unverified."],
+        ["crRefollowFailed", "Cancel succeeded but failed to resend to %s — marked unverified for re-scan", "The request was cancelled, but could not be sent again to %s. It was marked as unverified for a new scan."],
+        ["crRecycleAborted", "Recycle stopped so no more protected requests are cancelled", "The recycling was stopped so that no other protected request is cancelled."],
+        ["crBlockedWait", "Instagram blocked actions recently. Wait %s min before trying again", "Instagram blocked actions recently. Wait %s minutes before trying again."],
+        ["crFilterClearsSelection", "Changing filter options will clear selected accounts", "Changing the filters clears the selected accounts."],
+        ["crImportNotArray", "Invalid file: expected a JSON array", "Invalid file: a JSON list was expected."],
+        ["crImportNoUsernames", "No usernames found in the file", "No usernames were found in the file."],
+        ["crImportParseFailed", "Failed to parse JSON: %s", "The JSON file could not be read: %s"],
+        ["crImportReadFailed", "Failed to read the file", "The file could not be read."],
+        ["crClearWhitelistConfirm", "Clear the entire cancel whitelist? This cannot be undone.", "Do you want to clear the entire request whitelist? This action cannot be undone."],
+        ["crRecycled", "Recycled %s!", "%s was recycled."],
+        ["crWaitCurrentOp", "Wait for the current operation to finish", "Wait until the current operation finishes."],
+        ["crAlreadyRecycling", "Already recycling — please wait", "The recycling is already in progress."],
+        ["crSelectPendingToRecycle", "Select pending accounts first (check the boxes), then click \u267B\uFE0F", "Select the pending accounts first, then click the Recycle button."],
+        ["crRecycledCount", "Recycled %s/%s", "Recycled: %s of %s."],
+        ["crRecycleHint", "Select pending accounts (check the boxes) to recycle them", "Select pending accounts to recycle them"],
+        ["crClickToWhitelist", "Click photo to whitelist (protect)", "Click the picture to add the account to the whitelist"],
+        ["crClickToUnwhitelist", "Click photo to remove from whitelist", "Click the picture to remove the account from the whitelist"],
+        ["crRequested", "Requested %s", "Requested on %s"],
+        ["crNoWhitelistedYet", "No whitelisted accounts yet — click a profile photo to protect it.", "The whitelist is empty. Click a profile picture to protect the account."],
+        ["crCancelSettings", "Cancel settings", "Pending request settings"],
+        ["crSettingsWarning1", "Modifying these settings can lead to your account being banned.", "Changing these settings may lead to restrictions on your account."],
+        ["crSettingsWarning2", "Keep the delay at 3000ms+ and work in small batches. USE IT AT YOUR OWN RISK!!!!", "Keep the delay at 3000 ms or more and work in small batches. Use these settings at your own risk."],
+        ["crExportedOne", "Exported 1 account successfully", "1 account was exported."],
+        ["crExportedMany", "Exported %s accounts successfully", "%s accounts were exported."],
+        ["crMerged", "Merged successfully! Added %s new account(s) (%s in file)", "The whitelists were merged. New accounts: %s. Accounts in the file: %s."],
+        ["crReplaced", "Replaced whitelist with %s account(s)", "The whitelist was replaced. Accounts: %s."],
+        ["crWhitelistCleared", "Whitelist cleared successfully", "The whitelist was cleared."],
+        ["crNoAccountsToExport", "No accounts to export", "There are no accounts to export"],
+        ["crExportWhitelistTitle", "Export the cancel whitelist to a JSON file", "Export the request whitelist to a JSON file"],
+        ["crImportWhitelistTitle", "Import a cancel whitelist from a JSON file", "Import a request whitelist from a JSON file"],
+        ["crWhitelistEmpty", "Whitelist is empty", "The whitelist is empty"],
+        ["crClearWhitelistTitle", "Clear the cancel whitelist", "Clear the request whitelist"]
+    ],
+    es: [
+        ["launchTitle", "Encuentra a quienes sigues pero no te siguen de vuelta.", "Encuentre las cuentas que no le siguen."],
+        ["launchDescription", "Escanea tus seguidos de Instagram, analiza señales de riesgo, protege cuentas en lista blanca y actúa solo sobre los usuarios seleccionados.", "Escanee las cuentas que sigue, revise las señales de riesgo, proteja las cuentas de la lista blanca y actúe solo sobre las cuentas seleccionadas."],
+        ["selectFirst", "Selecciona primero", "Seleccione primero"],
+        ["scanNoticeBanner", "\u26A1 Obteniendo cuentas en tiempo real...", "Obteniendo cuentas en tiempo real."],
+        ["goBackConfirm", "¿Deseas volver a Instagram?", "¿Desea volver a Instagram?"],
+        ["copiedToClipboard", "¡Lista copiada al portapapeles!", "La lista se copió en el portapapeles."],
+        ["unfollowDisabledPartialScan", "Unfollow desactivado: el escaneo no finalizó por completo.", "La opción de dejar de seguir está desactivada porque el escaneo no finalizó por completo."],
+        ["scanner", "Escáner", "Escaneo"],
+        ["nonFollowers", "No te siguen", "No le siguen"],
+        ["followers", "Te siguen", "Le siguen"],
+        ["searchPlaceholder", "Buscar usuarios...", "Buscar usuarios"],
+        ["filterClearConfirm", "Cambiar los filtros borrará los usuarios seleccionados", "Cambiar los filtros borra los usuarios seleccionados."],
+        ["partialScanWarning", "\u26A0\uFE0F Escaneo incompleto: se interrumpió antes de revisar todas las cuentas, por lo que pueden faltar cuentas que no te siguen. El unfollow masivo ha sido desactivado por seguridad.", "Escaneo incompleto: se interrumpió antes de revisar todas las cuentas, por lo que pueden faltar cuentas que no le siguen. La opción de dejar de seguir está desactivada para proteger su cuenta."],
+        ["unfollowConfirm", "¿Estás seguro de dejar de seguir a las cuentas seleccionadas?", "¿Desea dejar de seguir las cuentas seleccionadas?"],
+        ["scanInProgressWait", "Escaneo en progreso: espera a que termine para dejar de seguir.", "Hay un escaneo en curso. Espere a que termine para dejar de seguir."],
+        ["selectAtLeastOneUser", "Debes seleccionar al menos un usuario", "Seleccione al menos un usuario."],
+        ["timeBetweenUnfollows", "Tiempo entre cada unfollow", "Tiempo entre cada acción de dejar de seguir"],
+        ["timeToWaitAfterFiveUnfollows", "Tiempo de espera tras cinco unfollows", "Tiempo de espera tras dejar de seguir cinco cuentas"],
+        ["settingsWarning1", "ADVERTENCIA: Modificar estos valores puede provocar bloqueos en tu cuenta.", "Modificar estos valores puede provocar restricciones en su cuenta."],
+        ["settingsWarning2", "¡ÚSALO BAJO TU PROPIO RIESGO!", "El uso de estos ajustes es responsabilidad del usuario."],
+        ["warningPrefix", "ADVERTENCIA:", "Advertencia:"],
+        ["whitelistDescription", "Administra las cuentas que deseas proteger para no dejarlas de seguir.", "Administre las cuentas que desea proteger."],
+        ["clearWhitelistConfirm", "¿Estás seguro de que deseas borrar tu lista blanca?", "¿Desea borrar su lista blanca?"],
+        ["whitelistExported", "¡Lista blanca exportada correctamente!", "La lista blanca se exportó."],
+        ["whitelistImported", "¡Lista blanca importada correctamente!", "La lista blanca se importó."],
+        ["whitelistCleared", "¡Lista blanca borrada!", "La lista blanca se borró."],
+        ["whitelistTip", "Exporta tu lista blanca para guardarla como copia de seguridad. Puedes importarla después para restaurar tus usuarios guardados.", "Exporte su lista blanca para guardarla como copia de seguridad. Después puede importarla para restaurar los usuarios guardados."],
+        ["pasteWhitelistPlaceholder", "Pega nombres de usuario aquí (separados por comas, espacios o saltos de línea)...", "Pegue aquí los nombres de usuario, separados por comas, espacios o saltos de línea."],
+        ["pastedUsersAdded", "¡Se añadieron %s nuevos usuarios a la lista blanca!", "Usuarios nuevos añadidos a la lista blanca: %s."],
+        ["noUsers", "Sin usuarios", "La lista blanca está vacía."],
+        ["invalidWhitelistFile", "Formato de archivo no válido: se esperaba una lista de usuarios", "Formato de archivo no válido: se esperaba una lista de usuarios."],
+        ["invalidWhitelistUsers", "Formato de archivo no válido: faltan campos obligatorios (id, username)", "Formato de archivo no válido: faltan campos obligatorios (id, username)."],
+        ["mergedWhitelist", "¡Combinado! Se añadieron %s usuarios nuevos (%s importados, %s duplicados omitidos)", "Las listas se combinaron. Usuarios nuevos: %s. Importados: %s. Duplicados omitidos: %s."],
+        ["replacedWhitelist", "Lista blanca reemplazada por %s usuarios", "La lista blanca se reemplazó. Usuarios: %s."],
+        ["unfollowQueue", "Cola de Unfollow", "Cola para dejar de seguir"],
+        ["succeeded", "Exitosos", "Completados"],
+        ["allDone", "¡TODO LISTO!", "La cola ha finalizado."],
+        ["failedToUnfollow", "Error al dejar de seguir a", "No se pudo dejar de seguir a"],
+        ["scanCompleted", "¡Escaneo completado!", "El escaneo ha finalizado."],
+        ["scanFailedFollowing", "Error en el escaneo: no se pudo cargar la lista de seguidos de Instagram.", "El escaneo falló: no se pudo cargar desde Instagram la lista de cuentas que sigue."],
+        ["scanFailedFollowers", "Error en el escaneo: no se pudo cargar la lista de seguidores de Instagram.", "El escaneo falló: no se pudo cargar desde Instagram la lista de seguidores."],
+        ["scanAccountChanged", "Cambió la cuenta de Instagram. Inicia un nuevo escaneo para la cuenta actual.", "La cuenta de Instagram cambió. Inicie un nuevo escaneo para la cuenta actual."],
+        ["indexingFollowersProgress", "Indexando seguidores (%s cargados)...", "Cargando seguidores. Cargados: %s."],
+        ["scanningFollowingProgress", "Comprobando cuentas seguidas (%s revisadas)...", "Comprobando las cuentas que sigue. Revisadas: %s."],
+        ["partialScanInterrupted", "Escaneo parcial: se revisaron %s cuentas, pero el escaneo fue interrumpido.", "Escaneo parcial: se revisaron %s cuentas antes de la interrupción."],
+        ["rateLimitPause", "Enfriamiento de Instagram activo. Pausando %s segundos antes de reintentar...", "Instagram solicitó una pausa. Se reintentará en %s segundos."],
+        ["sleepingSafety", "Esperando %s segundos para prevenir bloqueos temporales", "Esperando %s segundos para reducir el riesgo de un bloqueo temporal."],
+        ["loadedFromCache", "¡Se cargaron %s cuentas del historial!", "Cuentas cargadas del escaneo anterior: %s."],
+        ["actionBlockedWarning", "\u26A0\uFE0F Bloqueo de acción de Instagram detectado (feedback_required). La cola se detuvo para proteger tu cuenta.", "Instagram bloqueó la acción (feedback_required). La cola se detuvo para proteger su cuenta."],
+        ["scanUnexpectedError", "El escaneo se detuvo por un error inesperado. Revisa la consola para más detalles.", "El escaneo se detuvo por un error inesperado. Consulte los detalles en la consola del navegador."],
+        ["sessionTokenMissing", "No se encontró el token de sesión de Instagram (csrftoken). Recarga Instagram e inicia sesión de nuevo.", "No se encontró el token de sesión de Instagram (csrftoken). Recargue Instagram e inicie sesión de nuevo."],
+        ["dragDropPendingJson", "Arrastra aquí tu", "Seleccione o arrastre"],
+        ["noPendingRequestsFound", "No se han encontrado solicitudes pendientes en este archivo.", "No se encontraron solicitudes pendientes en este archivo."],
+        ["failedToReadFile", "Error al leer el archivo", "No se pudo leer el archivo."],
+        ["selectJsonFile", "Selecciona un archivo .json (pending_follow_requests.json).", "Seleccione un archivo .json (pending_follow_requests.json)."],
+        ["dropJsonFile", "Suelta un archivo .json (pending_follow_requests.json).", "Suelte un archivo .json (pending_follow_requests.json)."],
+        ["crStatusRunning", "Procesando…", "Procesando"],
+        ["crLiveScanning", "Escaneando… %s/%s · quedan %s", "Escaneando %s de %s. Tiempo restante: %s."],
+        ["crLiveCancelling", "Cancelando… %s/%s · quedan %s", "Cancelando %s de %s. Tiempo restante: %s."],
+        ["crNothingToCopy", "Aún no hay nada que copiar — carga primero un archivo", "Aún no hay datos para copiar. Cargue primero un archivo."],
+        ["crNothingToExport", "Aún no hay nada que exportar — carga primero un archivo", "Aún no hay datos para exportar. Cargue primero un archivo."],
+        ["crCopyFailed", "No se pudo copiar al portapapeles", "No se pudo copiar la lista en el portapapeles."],
+        ["crSessionExpired", "La sesión de Instagram ha caducado - vuelve a iniciar sesión y recarga la herramienta", "La sesión de Instagram ha caducado. Inicie sesión de nuevo y recargue la página."],
+        ["crAccountChanged", "Cambió la cuenta de Instagram. Vuelve atrás y carga de nuevo el archivo para la cuenta actual.", "La cuenta de Instagram cambió. Vuelva atrás y cargue de nuevo el archivo para la cuenta actual."],
+        ["crKeepsRefusing", "Instagram sigue rechazando las peticiones - detenido. Comprueba que has iniciado sesión, espera un rato y vuelve a intentarlo", "Instagram sigue rechazando las solicitudes y la cola se detuvo. Compruebe que la sesión está iniciada, espere y vuelva a intentarlo."],
+        ["crCooldownRetry", "Enfriamiento de Instagram - reintento %s/%s", "Instagram solicitó una pausa. Intento %s de %s."],
+        ["crWaitRecycle", "Espera a que termine el reciclado", "Espere a que termine el reciclado."],
+        ["crNoUnverifiedLeft", "No quedan solicitudes sin verificar por escanear", "No quedan solicitudes sin verificar por escanear."],
+        ["crSleepingTempBlock", "Esperando para prevenir bloqueos temporales", "Esperando para reducir el riesgo de un bloqueo temporal."],
+        ["crScanStopped", "Escaneo detenido — %s escaneadas · quedan %s", "El escaneo se detuvo. Escaneadas: %s. Restantes: %s."],
+        ["crPartPending", "%s pendientes", "pendientes: %s"],
+        ["crPartFollowing", "%s siguiendo", "siguiendo: %s"],
+        ["crPartResolved", "%s resueltas", "resueltas: %s"],
+        ["crPartNotFound", "%s no encontradas", "no encontradas: %s"],
+        ["crPartLeft", "quedan %s", "restantes: %s"],
+        ["crScanResult", "Escaneo: %s", "Escaneo finalizado: %s."],
+        ["crCsrfMissing", "No se encontró la cookie csrftoken — ¿has iniciado sesión en Instagram?", "No se encontró la cookie csrftoken. Compruebe que la sesión de Instagram está iniciada."],
+        ["crSelectAccountFirst", "Selecciona al menos una cuenta (escanea para encontrar pendientes/siguiendo)", "Seleccione al menos una cuenta. Inicie un escaneo para encontrar solicitudes pendientes y cuentas seguidas."],
+        ["crCoolingDown", "Enfriando para evitar un bloqueo temporal", "Esperando para reducir el riesgo de un bloqueo temporal."],
+        ["crNetworkSkipped", " · %s omitidas (no se pudieron confirmar)", " Omitidas: %s (no se pudieron confirmar)."],
+        ["crStoppedDone", "Detenido — %s completadas%s", "La cola se detuvo. Procesadas: %s.%s"],
+        ["crDoneSummary", "Hecho: %s procesadas · %s fallidas%s", "La cola ha finalizado. Procesadas: %s. Fallidas: %s.%s"],
+        ["crNotScanned", "%s no encontrada o aún sin escanear", "%s no se encontró o aún no se ha escaneado."],
+        ["crRecycleRefused", "Instagram está rechazando peticiones ahora mismo - %s no se recicló, inténtalo más tarde", "Instagram está rechazando solicitudes en este momento. %s no se recicló. Inténtelo más tarde."],
+        ["crCancelFailed", "No se pudo confirmar la cancelación de %s", "No se pudo confirmar la cancelación de %s."],
+        ["crRefollowRefused", "Instagram está rechazando peticiones - %s cancelada pero no se volvió a seguir, marcada sin verificar", "Instagram está rechazando solicitudes. La solicitud a %s se canceló, pero no se volvió a enviar, y quedó marcada como sin verificar."],
+        ["crRefollowFailed", "Cancelación correcta pero no se pudo reenviar a %s — marcada sin verificar para volver a escanear", "La solicitud se canceló, pero no se pudo volver a enviar a %s. Quedó marcada como sin verificar para un nuevo escaneo."],
+        ["crRecycleAborted", "Reciclado detenido para no cancelar más solicitudes protegidas", "El reciclado se detuvo para no cancelar otras solicitudes protegidas."],
+        ["crBlockedWait", "Instagram ha bloqueado acciones hace poco. Espera %s min antes de volver a intentarlo", "Instagram bloqueó acciones recientemente. Espere %s minutos antes de volver a intentarlo."],
+        ["crFilterClearsSelection", "Cambiar los filtros borrará las cuentas seleccionadas", "Cambiar los filtros borra las cuentas seleccionadas."],
+        ["crImportNotArray", "Archivo no válido: se esperaba un array JSON", "Archivo no válido: se esperaba una lista JSON."],
+        ["crImportNoUsernames", "No se encontraron usuarios en el archivo", "No se encontraron nombres de usuario en el archivo."],
+        ["crImportParseFailed", "No se pudo leer el JSON: %s", "No se pudo leer el archivo JSON: %s"],
+        ["crImportReadFailed", "No se pudo leer el archivo", "No se pudo leer el archivo."],
+        ["crClearWhitelistConfirm", "¿Vaciar toda la lista blanca de solicitudes? No se puede deshacer.", "¿Desea vaciar toda la lista blanca de solicitudes? Esta acción no se puede deshacer."],
+        ["crRecycled", "¡%s reciclada!", "%s se recicló."],
+        ["crWaitCurrentOp", "Espera a que termine la operación actual", "Espere a que termine la operación actual."],
+        ["crAlreadyRecycling", "Ya se está reciclando — espera, por favor", "El reciclado ya está en curso."],
+        ["crSelectPendingToRecycle", "Selecciona primero cuentas pendientes (marca las casillas) y pulsa \u267B\uFE0F", "Seleccione primero las cuentas pendientes y haga clic en el botón Reciclar."],
+        ["crRecycleConfirm", "¿Reciclar %s cuenta(s) pendiente(s) seleccionada(s)? Cada solicitud se cancela y se vuelve a enviar.", "¿Desea reciclar %s cuenta(s) pendiente(s) seleccionada(s)? Cada solicitud se cancela y se vuelve a enviar."],
+        ["crProcessConfirm", "¿Procesar %s cuenta(s) seleccionada(s)? Las solicitudes pendientes se cancelan y las aceptadas se dejan de seguir.", "¿Desea procesar %s cuenta(s) seleccionada(s)? Las solicitudes pendientes se cancelan y las aceptadas se dejan de seguir."],
+        ["crRecycledCount", "Recicladas %s/%s", "Recicladas: %s de %s."],
+        ["crRecycleHint", "Selecciona cuentas pendientes (marca las casillas) para reciclarlas", "Seleccione cuentas pendientes para reciclarlas"],
+        ["crClickToWhitelist", "Haz clic en la foto para añadir a la lista blanca (proteger)", "Haga clic en la foto para añadir la cuenta a la lista blanca"],
+        ["crClickToUnwhitelist", "Haz clic en la foto para quitar de la lista blanca", "Haga clic en la foto para quitar la cuenta de la lista blanca"],
+        ["crNoWhitelistedYet", "Aún no hay cuentas en la lista blanca — haz clic en una foto de perfil para protegerla.", "La lista blanca está vacía. Haga clic en una foto de perfil para proteger la cuenta."],
+        ["crCancelSettings", "Ajustes de cancelación", "Ajustes de solicitudes pendientes"],
+        ["crSettingsWarning1", "Modificar estos valores puede provocar bloqueos en tu cuenta.", "Modificar estos valores puede provocar restricciones en su cuenta."],
+        ["crSettingsWarning2", "Mantén la espera en 3000ms o más y trabaja en tandas pequeñas. ¡ÚSALO BAJO TU PROPIO RIESGO!", "Mantenga la espera en 3000 ms o más y trabaje en grupos pequeños. El uso de estos ajustes es responsabilidad del usuario."],
+        ["crScanBatch", "Tanda de escaneo", "Grupo de escaneo"],
+        ["crExportedOne", "1 cuenta exportada correctamente", "Se exportó 1 cuenta."],
+        ["crExportedMany", "%s cuentas exportadas correctamente", "Se exportaron %s cuentas."],
+        ["crMerged", "¡Combinada correctamente! Se añadieron %s cuenta(s) nueva(s) (%s en el archivo)", "Las listas se combinaron. Cuentas nuevas: %s. Cuentas en el archivo: %s."],
+        ["crReplaced", "Lista blanca reemplazada con %s cuenta(s)", "La lista blanca se reemplazó. Cuentas: %s."],
+        ["crWhitelistCleared", "Lista blanca borrada correctamente", "La lista blanca se borró."],
+        ["crExportWhitelistTitle", "Exportar la lista blanca de cancelación a un archivo JSON", "Exportar la lista blanca de solicitudes a un archivo JSON"],
+        ["crImportWhitelistTitle", "Importar una lista blanca de cancelación desde un archivo JSON", "Importar una lista blanca de solicitudes desde un archivo JSON"],
+        ["crClearWhitelistTitle", "Borrar la lista blanca de cancelación", "Borrar la lista blanca de solicitudes"],
+        ["crWhitelistTip", "Exporta tu lista blanca para guardarla como copia de seguridad. Puedes importarla después para restaurar tus cuentas protegidas.", "Exporte su lista blanca para guardarla como copia de seguridad. Después puede importarla para restaurar las cuentas protegidas."]
+    ],
+    tr: [
+        ["launchTitle", "Geri takip etmeyenleri bulun.", "Sizi geri takip etmeyen hesapları bulun."],
+        ["selectFirst", "Önce seç", "Önce seçin"],
+        ["scanNoticeBanner", "\u26A1 Hesaplar gerçek zamanlı olarak alınıyor...", "Hesaplar gerçek zamanlı olarak alınıyor."],
+        ["copiedToClipboard", "Liste panoya kopyalandı!", "Liste panoya kopyalandı."],
+        ["unfollowDisabledPartialScan", "Bırakma devre dışı: tarama tamamlanmadı.", "Tarama tamamlanmadığı için takipten çıkarma devre dışı."],
+        ["scanner", "Tarayıcı", "Tarama"],
+        ["searchPlaceholder", "Kullanıcı ara...", "Kullanıcı ara"],
+        ["filterClearConfirm", "Filtreleri değiştirmek seçili kullanıcıları temizler", "Filtreleri değiştirmek seçili kullanıcıları temizler."],
+        ["partialScanWarning", "\u26A0\uFE0F Eksik tarama: tüm hesaplar kontrol edilmeden kesildi, bu yüzden bazı geri takip etmeyenler eksik olabilir. Hesabınızı korumak için toplu bırakma devre dışı.", "Eksik tarama: tüm hesaplar kontrol edilmeden kesildi, bu nedenle sizi geri takip etmeyen bazı hesaplar eksik olabilir. Hesabınızı korumak için takipten çıkarma devre dışı."],
+        ["unfollowCount", "Bırak (%s)", "Takipten Çıkar (%s)"],
+        ["scanInProgressWait", "Tarama sürüyor: takipten çıkmak için taramanın bitmesini bekleyin.", "Tarama sürüyor. Takipten çıkarmak için taramanın bitmesini bekleyin."],
+        ["selectAtLeastOneUser", "Takipten çıkarmak için en az bir kullanıcı seçmelisiniz", "Takipten çıkarmak için en az bir kullanıcı seçin."],
+        ["settingsWarning1", "UYARI: Bu ayarları değiştirmek hesabınızın yasaklanmasına yol açabilir.", "Bu ayarları değiştirmek hesabınıza kısıtlama getirilmesine yol açabilir."],
+        ["settingsWarning2", "RİSK TAMAMEN SİZE AİTTİR!!!!", "Bu ayarların kullanımı kullanıcının sorumluluğundadır."],
+        ["warningPrefix", "UYARI:", "Uyarı:"],
+        ["whitelistExported", "Beyaz liste başarıyla dışa aktarıldı!", "Beyaz liste dışa aktarıldı."],
+        ["whitelistImported", "Beyaz liste başarıyla içe aktarıldı!", "Beyaz liste içe aktarıldı."],
+        ["whitelistCleared", "Beyaz liste temizlendi!", "Beyaz liste temizlendi."],
+        ["pasteWhitelistPlaceholder", "Kullanıcı adlarını buraya yapıştırın (virgül, boşluk veya satırla ayrılmış)...", "Kullanıcı adlarını buraya yapıştırın; virgül, boşluk veya satır sonu ile ayırın."],
+        ["pastedUsersAdded", "Beyaz listeye %s yeni kullanıcı eklendi!", "Beyaz listeye eklenen yeni kullanıcı sayısı: %s."],
+        ["noUsers", "Kullanıcı yok", "Beyaz liste boş."],
+        ["invalidWhitelistFile", "Geçersiz dosya biçimi: kullanıcı listesi bekleniyordu", "Geçersiz dosya biçimi: kullanıcı listesi bekleniyordu."],
+        ["invalidWhitelistUsers", "Geçersiz dosya biçimi: zorunlu alanlar eksik (id, username)", "Geçersiz dosya biçimi: zorunlu alanlar eksik (id, username)."],
+        ["failedToReadFile", "Dosya okunamadı", "Dosya okunamadı."],
+        ["mergedWhitelist", "Birleştirildi! %s yeni kullanıcı eklendi (%s içe aktarıldı, %s yinelenen atlandı)", "Listeler birleştirildi. Yeni kullanıcı: %s. İçe aktarılan: %s. Atlanan yinelenen: %s."],
+        ["replacedWhitelist", "Beyaz liste %s kullanıcıyla değiştirildi", "Beyaz liste değiştirildi. Kullanıcı sayısı: %s."],
+        ["allDone", "TAMAMI TAMAM!", "Kuyruk tamamlandı."],
+        ["scanCompleted", "Tarama tamamlandı!", "Tarama tamamlandı."],
+        ["indexingFollowersProgress", "Takipçiler dizinleniyor (%s yüklendi)...", "Takipçiler yükleniyor. Yüklenen: %s."],
+        ["scanningFollowingProgress", "Takip edilen hesaplar kontrol ediliyor (%s kontrol edildi)...", "Takip edilen hesaplar kontrol ediliyor. Kontrol edilen: %s."],
+        ["partialScanInterrupted", "Kısmi tarama: %s hesap kontrol edildi ancak tarama kesildi.", "Kısmi tarama: tarama kesilmeden önce %s hesap kontrol edildi."],
+        ["rateLimitPause", "Instagram bekleme süresi aktif. Yeniden denemeden önce %s saniye duraklatılıyor...", "Instagram bekleme istedi. %s saniye sonra yeniden denenecek."],
+        ["sleepingSafety", "Geçici engel yememek için %s saniye bekleniyor", "Geçici engel riskini azaltmak için %s saniye bekleniyor."],
+        ["loadedFromCache", "Önbellekten %s hesap yüklendi!", "Önceki taramadan yüklenen hesap sayısı: %s."],
+        ["actionBlockedWarning", "\u26A0\uFE0F Instagram eylem engeli algılandı (feedback_required). Hesabınızı korumak için kuyruk durduruldu.", "Instagram işlemi engelledi (feedback_required). Hesabınızı korumak için kuyruk durduruldu."],
+        ["sessionTokenMissing", "Instagram oturum anahtarınız (csrftoken) bulunamadı. Instagram'ı yenileyip tekrar giriş yapın.", "Instagram oturum anahtarı (csrftoken) bulunamadı. Instagram'ı yenileyip tekrar giriş yapın."],
+        ["dragDropPendingJson", "Dosyanızı sürükleyip bırakın:", "Seçin veya sürükleyin:"],
+        ["crStatusRunning", "İşleniyor…", "İşleniyor"],
+        ["crLiveScanning", "Taranıyor… %s/%s · kalan %s", "Taranıyor: %s / %s. Kalan süre: %s."],
+        ["crLiveCancelling", "İptal ediliyor… %s/%s · kalan %s", "İptal ediliyor: %s / %s. Kalan süre: %s."],
+        ["crNothingToCopy", "Henüz kopyalanacak bir şey yok — önce bir dosya yükleyin", "Henüz kopyalanacak veri yok. Önce bir dosya yükleyin."],
+        ["crNothingToExport", "Henüz dışa aktarılacak bir şey yok — önce bir dosya yükleyin", "Henüz dışa aktarılacak veri yok. Önce bir dosya yükleyin."],
+        ["crCopyFailed", "Panoya kopyalanamadı", "Liste panoya kopyalanamadı."],
+        ["crSessionExpired", "Instagram oturumunun süresi doldu - tekrar giriş yapıp aracı yeniden yükleyin", "Instagram oturumunun süresi doldu. Tekrar giriş yapıp sayfayı yenileyin."],
+        ["crKeepsRefusing", "Instagram istekleri reddetmeye devam ediyor - durduruldu. Giriş yaptığınızdan emin olun, bir süre bekleyip tekrar deneyin", "Instagram istekleri reddetmeye devam ediyor ve kuyruk durduruldu. Giriş yaptığınızdan emin olun, bekleyin ve tekrar deneyin."],
+        ["crCooldownRetry", "Instagram bekleme süresi - deneme %s/%s", "Instagram bekleme istedi. Deneme: %s / %s."],
+        ["crWaitRecycle", "Yenileme işleminin bitmesini bekleyin", "Yenileme işleminin bitmesini bekleyin."],
+        ["crNoUnverifiedLeft", "Taranacak doğrulanmamış istek kalmadı", "Taranacak doğrulanmamış istek kalmadı."],
+        ["crSleepingTempBlock", "Geçici engel yememek için bekleniyor", "Geçici engel riskini azaltmak için bekleniyor."],
+        ["crScanStopped", "Tarama durduruldu — %s tarandı · %s kaldı", "Tarama durduruldu. Taranan: %s. Kalan: %s."],
+        ["crPartPending", "%s beklemede", "beklemede: %s"],
+        ["crPartFollowing", "%s takip ediliyor", "takip ediliyor: %s"],
+        ["crPartResolved", "%s sonuçlandı", "sonuçlandı: %s"],
+        ["crPartNotFound", "%s bulunamadı", "bulunamadı: %s"],
+        ["crPartLeft", "%s kaldı", "kalan: %s"],
+        ["crScanResult", "Tarama: %s", "Tarama tamamlandı: %s."],
+        ["crCsrfMissing", "csrftoken çerezi bulunamadı — Instagram'a giriş yaptınız mı?", "csrftoken çerezi bulunamadı. Instagram'a giriş yaptığınızdan emin olun."],
+        ["crSelectAccountFirst", "Önce en az bir hesap seçin (bekleyen/takip edilenleri bulmak için tarayın)", "Önce en az bir hesap seçin. Bekleyen istekleri ve takip edilen hesapları bulmak için tarama yapın."],
+        ["crCoolingDown", "Geçici engelden kaçınmak için ara veriliyor", "Geçici engel riskini azaltmak için bekleniyor."],
+        ["crNetworkSkipped", " · %s atlandı (doğrulanamadı)", " Atlanan: %s (doğrulanamadı)."],
+        ["crStoppedDone", "Durduruldu — %s tamamlandı%s", "Kuyruk durduruldu. İşlenen: %s.%s"],
+        ["crDoneSummary", "Bitti: %s işlendi · %s başarısız%s", "Kuyruk tamamlandı. İşlenen: %s. Başarısız: %s.%s"],
+        ["crNotScanned", "%s bulunamadı veya henüz taranmadı", "%s bulunamadı veya henüz taranmadı."],
+        ["crRecycleRefused", "Instagram şu anda istekleri reddediyor - %s yenilenmedi, daha sonra tekrar deneyin", "Instagram şu anda istekleri reddediyor. %s yenilenmedi. Daha sonra tekrar deneyin."],
+        ["crCancelFailed", "%s için iptal doğrulanamadı", "%s için iptal doğrulanamadı."],
+        ["crRefollowRefused", "Instagram istekleri reddediyor - %s iptal edildi ancak yeniden istek gönderilmedi, doğrulanmadı olarak işaretlendi", "Instagram istekleri reddediyor. %s için istek iptal edildi ancak yeniden gönderilmedi ve doğrulanmadı olarak işaretlendi."],
+        ["crRefollowFailed", "İptal başarılı ancak %s için istek yeniden gönderilemedi — yeniden taranmak üzere doğrulanmadı olarak işaretlendi", "İstek iptal edildi ancak %s için yeniden gönderilemedi. Yeniden taranmak üzere doğrulanmadı olarak işaretlendi."],
+        ["crRecycleAborted", "Daha fazla korumalı istek iptal edilmesin diye yenileme durduruldu", "Başka korumalı isteklerin iptal edilmemesi için yenileme durduruldu."],
+        ["crBlockedWait", "Instagram yakın zamanda işlemleri engelledi. Tekrar denemeden önce %s dk bekleyin", "Instagram yakın zamanda işlemleri engelledi. Tekrar denemeden önce %s dakika bekleyin."],
+        ["crFilterClearsSelection", "Filtreleri değiştirmek seçili hesapları temizler", "Filtreleri değiştirmek seçili hesapları temizler."],
+        ["crImportNotArray", "Geçersiz dosya: JSON dizisi bekleniyordu", "Geçersiz dosya: JSON listesi bekleniyordu."],
+        ["crImportNoUsernames", "Dosyada kullanıcı adı bulunamadı", "Dosyada kullanıcı adı bulunamadı."],
+        ["crImportParseFailed", "JSON okunamadı: %s", "JSON dosyası okunamadı: %s"],
+        ["crImportReadFailed", "Dosya okunamadı", "Dosya okunamadı."],
+        ["crRecycled", "%s yenilendi!", "%s yenilendi."],
+        ["crWaitCurrentOp", "Geçerli işlemin bitmesini bekleyin", "Geçerli işlemin bitmesini bekleyin."],
+        ["crAlreadyRecycling", "Zaten yenileniyor — lütfen bekleyin", "Yenileme işlemi zaten sürüyor."],
+        ["crSelectPendingToRecycle", "Önce bekleyen hesapları seçin (kutuları işaretleyin), ardından \u267B\uFE0F düğmesine basın", "Önce bekleyen hesapları seçin, ardından Yenile düğmesine tıklayın."],
+        ["crRecycledCount", "Yenilenen: %s/%s", "Yenilenen: %s / %s."],
+        ["crRecycleHint", "Yenilemek için bekleyen hesapları seçin (kutuları işaretleyin)", "Yenilemek için bekleyen hesapları seçin"],
+        ["crClickToWhitelist", "Beyaz listeye eklemek (korumak) için fotoğrafa tıklayın", "Hesabı beyaz listeye eklemek için fotoğrafa tıklayın"],
+        ["crClickToUnwhitelist", "Beyaz listeden çıkarmak için fotoğrafa tıklayın", "Hesabı beyaz listeden çıkarmak için fotoğrafa tıklayın"],
+        ["crNoWhitelistedYet", "Beyaz listede henüz hesap yok — korumak için bir profil fotoğrafına tıklayın.", "Beyaz liste boş. Hesabı korumak için bir profil fotoğrafına tıklayın."],
+        ["crCancelSettings", "İptal ayarları", "Bekleyen istek ayarları"],
+        ["crCancelUnfollow", "İptal Et / Takipten Çık (%s)", "İptal Et / Takipten Çıkar (%s)"],
+        ["crSettingsWarning1", "Bu ayarları değiştirmek hesabınızın yasaklanmasına yol açabilir.", "Bu ayarları değiştirmek hesabınıza kısıtlama getirilmesine yol açabilir."],
+        ["crSettingsWarning2", "Beklemeyi 3000 ms veya üzerinde tutun ve küçük gruplarla çalışın. RİSK TAMAMEN SİZE AİTTİR!!!!", "Beklemeyi 3000 ms veya üzerinde tutun ve küçük gruplarla çalışın. Bu ayarların kullanımı kullanıcının sorumluluğundadır."],
+        ["crExportedOne", "1 hesap başarıyla dışa aktarıldı", "1 hesap dışa aktarıldı."],
+        ["crExportedMany", "%s hesap başarıyla dışa aktarıldı", "%s hesap dışa aktarıldı."],
+        ["crMerged", "Başarıyla birleştirildi! %s yeni hesap eklendi (dosyada %s)", "Listeler birleştirildi. Yeni hesap: %s. Dosyadaki hesap: %s."],
+        ["crReplaced", "Beyaz liste %s hesapla değiştirildi", "Beyaz liste değiştirildi. Hesap sayısı: %s."],
+        ["crWhitelistCleared", "Beyaz liste başarıyla temizlendi", "Beyaz liste temizlendi."]
+    ]
+};
+// Textos novos, usados pelos ícones e pela faixa. Entram antes do primeiro texto de cada idioma.
+const TEXTOS_NOVOS = {
+    en: ["Local account audit", {
+        rgBanner: "Identify who does not follow you back",
+        rgTags: "Protected whitelist|Daily limit|Data in the browser",
+        crRecycle: "Recycle",
+        crCalculating: "calculating"
+    }],
+    es: ["Auditoría local de cuenta", {
+        rgBanner: "Identifique quién no le sigue",
+        rgTags: "Lista blanca protegida|Límite diario|Datos en el navegador",
+        crRecycle: "Reciclar",
+        crCalculating: "calculando"
+    }],
+    tr: ["Yerel hesap denetimi", {
+        rgBanner: "Geri takip etmeyenleri belirleyin",
+        rgTags: "Korumalı beyaz liste|Günlük sınır|Veriler tarayıcıda",
+        crRecycle: "Yenile",
+        crCalculating: "hesaplanıyor"
+    }]
+};
+const AJUSTES_DE_TEXTO = [
+    ...Object.entries(TEXTOS_DO_APP).flatMap(([idioma, textos]) => textos.map(([chave, original, novo]) => ({
+        nome: `texto ${idioma}.${chave}`,
+        de: `${chave}:${JSON.stringify(original)}`,
+        para: `${chave}:${JSON.stringify(novo)}`
+    }))),
+    ...Object.entries(TEXTOS_NOVOS).map(([idioma, [primeiro, novos]]) => ({
+        nome: `textos novos em ${idioma}`,
+        de: `localAccountAudit:${JSON.stringify(primeiro)}`,
+        para: `${Object.entries(novos).map(([chave, texto]) => `${chave}:${JSON.stringify(texto)}`).join(",")},localAccountAudit:${JSON.stringify(primeiro)}`
+    }))
+];
+
+// Títulos e números que o CSS original põe em fonte serifada passam a herdar a fonte do app (.iu): [nome, âncora até a fonte, estilo a mais].
+const FONTE_SERIFADA = 'font-family:Georgia,"Times New Roman",serif';
+const AJUSTES_DE_FONTE = [
+    ["nome no cabeçalho", ".iu .app-header .logo-text{align-items:flex-start;"],
+    // O espaçamento menor mantém o título em duas linhas a 360 px.
+    ["título da tela inicial", ".iu .launch-copy h1{margin:0;max-width:42rem;", ";letter-spacing:-.03em"],
+    ["números da tela inicial", ".iu .signal-card strong{"],
+    ["números dos painéis", ".iu .panel-heading strong{color:var(--amber);"],
+    ["letras e meses dos grupos", ".iu .results-container .alphabet-character{margin:1.1rem 1.25rem .45rem;padding:0 0 .3rem;border-bottom:1px solid var(--line);color:var(--amber);"],
+    ["títulos das configurações", ".settings-module .module-header h3,.whitelist-header h4{color:var(--text);"]
+].map(([nome, ancora, extra = ""]) => ({ nome: `fonte sem serifa: ${nome}`, de: ancora + FONTE_SERIFADA, para: `${ancora}font-family:inherit${extra}` }));
+
 // Forma comum: { nome, de, para }. Para trocar um trecho longo: { nome, inicio, fim, sha256, para }.
 export const AJUSTES = [
     // 1. Whitelist
@@ -78,7 +457,7 @@ export const AJUSTES = [
     {
         nome: "botão Parar e mensagem do fim do lote",
         de: 'a.default.createElement("article",{className:"unfollow-log-container"},t.aborted&&a.default.createElement("div",{className:"fs-large p-medium clr-red",role:"alert"},(0,o.t)(r,"sessionMissing"===t.aborted?"sessionTokenMissing":"actionBlockedWarning")),t.unfollowLog.length===t.selectedResults.length&&',
-        para: 'a.default.createElement("article",{className:"unfollow-log-container"},!t.aborted&&!t.rgFim&&a.default.createElement("div",{style:{position:"fixed",top:"clamp(.25rem,(100vw - 768px)*9,5rem)",right:"1.25rem",zIndex:11}},a.default.createElement("button",{type:"button",className:"unfollow rg-parar",style:{width:"auto",minWidth:"9rem",minHeight:"44px"},disabled:Boolean(t.rgParando),onClick:rgApp.parar},rgApp.txt(r,t.rgParando?"parando":"parar"))),t.aborted&&a.default.createElement("div",{className:"fs-large p-medium clr-red",role:"alert"},t.rgTexto),t.rgFim&&!t.aborted&&'
+        para: 'a.default.createElement("article",{className:"unfollow-log-container"},!t.aborted&&!t.rgFim&&a.default.createElement("div",{style:{position:"fixed",top:"clamp(.25rem,(100vw - 768px)*9,5rem)",right:"1.25rem",zIndex:11}},a.default.createElement("button",{type:"button",className:"unfollow rg-parar",style:{width:"auto",minWidth:"9rem",minHeight:"44px"},disabled:Boolean(t.rgParando),onClick:rgApp.parar},rgApp.icone(a.default,"stop"),rgApp.txt(r,t.rgParando?"parando":"parar"))),t.aborted&&a.default.createElement("div",{className:"fs-large p-medium clr-red",role:"alert"},rgApp.icone(a.default,"alert"),t.rgTexto),t.rgFim&&!t.aborted&&'
     },
     // 3, 4, 5 e 7. A fila inteira passa para rgApp.iniciarLote; o estado do app vai para o script base.
     {
@@ -129,7 +508,7 @@ export const AJUSTES = [
     {
         nome: "aviso de cache ignorado na tela inicial",
         de: '(0,i.t)(n,"loadCachedScan",r.results.length)),',
-        para: '(0,i.t)(n,"loadCachedScan",r.results.length)),!(r&&r.results.length>0)&&rgApp.cacheRecusado()&&a.default.createElement("p",{className:"rg-cache-recusado",role:"status",style:{flexBasis:"100%",margin:0}},rgApp.txt(n,"cacheRecusado")),'
+        para: '(0,i.t)(n,"loadCachedScan",r.results.length)),!(r&&r.results.length>0)&&rgApp.cacheRecusado()&&a.default.createElement("p",{className:"rg-cache-recusado",role:"status",style:{flexBasis:"100%",margin:0}},rgApp.icone(a.default,"alert"),rgApp.txt(n,"cacheRecusado")),'
     },
     // Tela de pedidos pendentes: fase para o script base e parada no primeiro bloqueio
     {
@@ -232,7 +611,228 @@ export const AJUSTES = [
         nome: "fim da trava ao reciclar",
         de: "},disabled:Ge,title:Ke>0?",
         para: "}))},disabled:Ge,title:Ke>0?"
-    }
+    },
+    // Ícones: todo símbolo de texto e SVG fora do padrão dá lugar aos desenhos do script base (rgSvg)
+    {
+        nome: "ícone do idioma na verificação",
+        de: '"\uD83C\uDF10 ",v.toUpperCase()',
+        para: 'rgApp.icone(s.default,"globe"),v.toUpperCase()'
+    },
+    {
+        nome: "ícone do idioma nos pedidos",
+        de: '"\uD83C\uDF10 ",r.toUpperCase()',
+        para: 'rgApp.icone(d.default,"globe"),r.toUpperCase()'
+    },
+    {
+        nome: "nome acessível das configurações na verificação",
+        de: 'className:"icon-button",type:"button",title:(0,m.t)(v,"settings")',
+        para: 'className:"icon-button",type:"button",title:(0,m.t)(v,"settings"),"aria-label":(0,m.t)(v,"settings")'
+    },
+    {
+        nome: "nome acessível das configurações nos pedidos",
+        de: 'className:"icon-button",type:"button",title:(0,E.t)(r,"settings")',
+        para: 'className:"icon-button",type:"button",title:(0,E.t)(r,"settings"),"aria-label":(0,E.t)(r,"settings")'
+    },
+    {
+        nome: "ícone do contador da whitelist na verificação",
+        de: '"\u2605 ",n.whitelistedResults.length',
+        para: 'rgApp.icone(o.default,"star",14),n.whitelistedResults.length'
+    },
+    {
+        nome: "ícone do contador da whitelist nos pedidos",
+        de: '"\u2605 ",Ve.whitelisted',
+        para: 'rgApp.icone(d.default,"star",14),Ve.whitelisted'
+    },
+    {
+        nome: "selo de verificado na verificação",
+        de: 'e.is_verified&&o.default.createElement("div",{className:"verified-badge"},"\u2714")',
+        para: 'e.is_verified&&o.default.createElement("div",{className:"verified-badge",role:"img","aria-label":(0,c.t)(g,"verified"),title:(0,c.t)(g,"verified")},rgApp.icone(o.default,"checkCircle",16,!0))'
+    },
+    {
+        nome: "selo de verificado nos pedidos",
+        de: 'n.isVerified&&d.default.createElement("div",{className:"verified-badge"},"\u2714")',
+        para: 'n.isVerified&&d.default.createElement("div",{className:"verified-badge",role:"img","aria-label":(0,E.t)(r,"verified"),title:(0,E.t)(r,"verified")},rgApp.icone(d.default,"checkCircle",16,!0))'
+    },
+    {
+        nome: "página anterior na verificação",
+        de: 'o.default.createElement("a",{onClick:function(){n.page-1>0&&i(r(r({},n),{page:n.page-1}))}},"\u276E")',
+        para: 'rgApp.seta(o.default,"chevronLeft",(0,c.t)(g,"previous"),function(){n.page-1>0&&i(r(r({},n),{page:n.page-1}))})'
+    },
+    {
+        nome: "próxima página na verificação",
+        de: 'o.default.createElement("a",{onClick:function(){n.page<(0,l.getMaxPage)(b)&&i(r(r({},n),{page:n.page+1}))}},"\u276F")',
+        para: 'rgApp.seta(o.default,"chevronRight",(0,c.t)(g,"next"),function(){n.page<(0,l.getMaxPage)(b)&&i(r(r({},n),{page:n.page+1}))})'
+    },
+    {
+        nome: "página anterior nos pedidos",
+        de: 'd.default.createElement("a",{onClick:function(){Qe>1&&de(Qe-1)}},"\u276E")',
+        para: 'rgApp.seta(d.default,"chevronLeft",(0,E.t)(r,"previous"),function(){Qe>1&&de(Qe-1)})'
+    },
+    {
+        nome: "próxima página nos pedidos",
+        de: 'd.default.createElement("a",{onClick:function(){Qe<$e&&de(Qe+1)}},"\u276F")',
+        para: 'rgApp.seta(d.default,"chevronRight",(0,E.t)(r,"next"),function(){Qe<$e&&de(Qe+1)})'
+    },
+    {
+        nome: "ícone e nome do botão Reciclar",
+        de: '(0,E.t)(r,"crRecycleHint")},xe?"\u23F3":"\u267B\uFE0F",',
+        para: '(0,E.t)(r,"crRecycleHint")},rgApp.icone(d.default,xe?"clock":"recycle"),(0,E.t)(r,"crRecycle"),'
+    },
+    {
+        nome: "ícone de Exportar whitelist",
+        de: '"\uD83D\uDCE5 ",(0,d.t)(r,"exportWhitelist")',
+        para: 'rgApp.icone(s.default,"download"),(0,d.t)(r,"exportWhitelist")'
+    },
+    {
+        nome: "ícone de Importar whitelist",
+        de: '"\uD83D\uDCE4 ",(0,d.t)(r,"importWhitelist")',
+        para: 'rgApp.icone(s.default,"upload"),(0,d.t)(r,"importWhitelist")'
+    },
+    {
+        nome: "ícone de Limpar whitelist",
+        de: '"\uD83D\uDDD1\uFE0F ",(0,d.t)(r,"clearWhitelist")',
+        para: 'rgApp.icone(s.default,"trash"),(0,d.t)(r,"clearWhitelist")'
+    },
+    {
+        nome: "ícone de Exportar whitelist de pedidos",
+        de: '"\uD83D\uDCE5 ",(0,u.t)(a,"exportWhitelist")',
+        para: 'rgApp.icone(s.default,"download"),(0,u.t)(a,"exportWhitelist")'
+    },
+    {
+        nome: "ícone de Importar whitelist de pedidos",
+        de: '"\uD83D\uDCE4 ",(0,u.t)(a,"importWhitelist")',
+        para: 'rgApp.icone(s.default,"upload"),(0,u.t)(a,"importWhitelist")'
+    },
+    {
+        nome: "ícone de Limpar whitelist de pedidos",
+        de: '"\uD83D\uDDD1\uFE0F ",(0,u.t)(a,"clearWhitelist")',
+        para: 'rgApp.icone(s.default,"trash"),(0,u.t)(a,"clearWhitelist")'
+    },
+    {
+        nome: "ícone de Colar whitelist",
+        de: '"\uD83D\uDCCB ",',
+        para: 'rgApp.icone(s.default,"clipboard"),'
+    },
+    {
+        nome: "ícone de Adicionar colados",
+        de: '"\u2795 ",',
+        para: 'rgApp.icone(s.default,"plus"),'
+    },
+    {
+        nome: "ícone da dica da whitelist",
+        de: '"\uD83D\uDCA1 ",(0,d.t)(r,"tip")',
+        para: 'rgApp.icone(s.default,"bulb"),(0,d.t)(r,"tip")'
+    },
+    {
+        nome: "ícone da dica da whitelist de pedidos",
+        de: '"\uD83D\uDCA1 ",(0,u.t)(a,"crTip")',
+        para: 'rgApp.icone(s.default,"bulb"),(0,u.t)(a,"crTip")'
+    },
+    {
+        nome: "ícone de carregar a última varredura",
+        de: '"\u26A1 ",',
+        para: 'rgApp.icone(a.default,"clock"),'
+    },
+    {
+        nome: "ícone da faixa de varredura em andamento",
+        de: 's.default.createElement("span",null,(0,m.t)(v,"scanNoticeBanner"))',
+        para: 'rgApp.icone(s.default,"clock"),s.default.createElement("span",null,(0,m.t)(v,"scanNoticeBanner"))'
+    },
+    {
+        nome: "ícone da faixa de varredura de pedidos em andamento",
+        de: 'd.default.createElement("span",null,(0,E.t)(r,"scanNoticeBanner"))',
+        para: 'rgApp.icone(d.default,"clock"),d.default.createElement("span",null,(0,E.t)(r,"scanNoticeBanner"))'
+    },
+    {
+        nome: "ícone da faixa de varredura incompleta",
+        de: 'className:"scan-warning-banner scan-incomplete-banner",role:"alert"},',
+        para: 'className:"scan-warning-banner scan-incomplete-banner",role:"alert"},rgApp.icone(o.default,"alert"),'
+    },
+    {
+        nome: "ícones do aviso do app",
+        de: 'a.default.createElement("p",{className:"toast__message"},o),a.default.createElement("button",{className:"toast__close-button",onClick:l,title:"close"},"×")',
+        para: 'a.default.createElement("p",{className:"toast__message"},rgApp.iconeDoAviso(a.default,i),a.default.createElement("span",null,o)),a.default.createElement("button",{className:"toast__close-button",type:"button",onClick:l,title:rgApp.fechar(),"aria-label":rgApp.fechar()},rgApp.icone(a.default,"close",16,!0))'
+    },
+    {
+        nome: "faixa do projeto na tela inicial",
+        de: 'a.default.createElement("section",{className:"launch-screen"},',
+        para: 'a.default.createElement("section",{className:"launch-screen"},rgApp.banner(a.default,(0,i.t)(n,"rgBanner"),(0,i.t)(n,"rgTags")),'
+    },
+    {
+        nome: "logotipo do app no padrão dos ícones",
+        inicio: 't.Logo=function(){',
+        fim: 'rx:"10",fill:"#00FFFF"}))}',
+        sha256: "658a67308e65a849fc07f899a6aeb56d30d77f34ce2c7478d56432f029920b66",
+        para: 't.Logo=function(){return a.default.createElement("span",{className:"rg-marca"},rgApp.icone(a.default,"logo",20,!0))}'
+    },
+    {
+        nome: "ícone de configurações do app",
+        inicio: 't.SettingIcon=function(){',
+        fim: 's7,3.141,7,7S30.859,34,27,34z"})))}',
+        sha256: "22537beb781683748ee077a92cbac5b887cc9d96f4051f005823cf8ca3b034ee",
+        para: 't.SettingIcon=function(){return rgApp.icone(a.default,"sliders",16,!0)}'
+    },
+    {
+        nome: "ícone de proteger conta",
+        inicio: 't.UserCheckIcon=function(){',
+        fim: 'points:"17 11 19 13 23 9"}))}',
+        sha256: "00c08e67c6ab4f5ac029d13e864054a9a5e43c259ea5b8543198b8fd4221d1c8",
+        para: 't.UserCheckIcon=function(){return rgApp.icone(a.default,"userCheck",20,!0)}'
+    },
+    {
+        nome: "ícone de retirar a proteção",
+        inicio: 't.UserUncheckIcon=function(){',
+        fim: '{x1:"23",y1:"8",x2:"18",y2:"13"}))}',
+        sha256: "7c09c1769b7e608668a80f6bb73161912fdf84504d001d939db09a79251aad59",
+        para: 't.UserUncheckIcon=function(){return rgApp.icone(a.default,"userX",20,!0)}'
+    },
+    {
+        nome: "tempo restante ainda sem estimativa",
+        de: '(i/e*(t-e)):"…"',
+        para: '(i/e*(t-e)):(0,E.t)(r,"crCalculating")'
+    },
+    {
+        nome: "separador no reciclar recusado",
+        de: '(0,E.t)(r,"crRecycleRefused",e)," · ")',
+        para: '(0,E.t)(r,"crRecycleRefused",e)," ")'
+    },
+    {
+        nome: "separador no cancelamento sem confirmação",
+        de: '(0,E.t)(r,"crCancelFailed",e)," · ")',
+        para: '(0,E.t)(r,"crCancelFailed",e)," ")'
+    },
+    {
+        nome: "separador no reenvio que falhou",
+        de: '(0,E.t)(r,o,e)," · ")',
+        para: '(0,E.t)(r,o,e)," ")'
+    },
+    {
+        nome: "separador na varredura de pedidos parada",
+        de: 'Z.current," · ").concat(_)',
+        para: 'Z.current," ").concat(_)'
+    },
+    {
+        nome: "separador no resultado da varredura de pedidos",
+        de: 'v.join(" · ")',
+        para: 'v.join(", ")'
+    },
+    {
+        nome: "separador na fila de pedidos parada",
+        de: 'Z.current," · ").concat((0,E.t)(r,"crStoppedDone"',
+        para: 'Z.current," ").concat((0,E.t)(r,"crStoppedDone"'
+    },
+    {
+        nome: "separador no total de reciclados",
+        de: 'Z.current," · ").concat(l)',
+        para: 'Z.current," ").concat(l)'
+    },
+    {
+        nome: "separador entre nome e data do pedido",
+        de: '.filter(Boolean).join(" · ")',
+        para: '.filter(Boolean).join(". ")'
+    },
+    ...AJUSTES_DE_TEXTO,
+    ...AJUSTES_DE_FONTE
 ];
 
 const contar = (texto, trecho) => texto.split(trecho).length - 1;
