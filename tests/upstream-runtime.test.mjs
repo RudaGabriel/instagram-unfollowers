@@ -308,7 +308,7 @@ describe("um lote por vez", () => {
         await app.rgApp.comTrava("en", texto => avisos.push(texto), () => { rodou = true; });
         assert.equal(nomes[0], nomes[1]);
         assert.equal(rodou, false);
-        assert.match(avisos[0], /already running/);
+        assert.match(avisos[0], /already in progress/);
     });
 });
 

@@ -15,76 +15,82 @@ const rgApp = (() => {
 
     const TEXTOS = {
         pt: {
-            confirmar: "Deixar de seguir %s conta(s)?\n\nLimite de %s em 24 horas. Restam %s agora.",
-            confirmarParcial: "\nO lote para quando o limite acabar.",
-            protegidas: "\n%s conta(s) da whitelist ficam de fora.",
-            semAlvo: "As contas marcadas estão na whitelist. Nenhuma será removida.",
+            confirmar: "Deseja deixar de seguir %s conta(s)?\n\nLimite: %s contas a cada 24 horas. Disponíveis agora: %s.",
+            confirmarParcial: "\nA fila será interrompida quando o limite for atingido.",
+            protegidas: "\nContas da lista de proteção (Whitelist) que não serão incluídas: %s.",
+            semAlvo: "Todas as contas selecionadas estão na lista de proteção (Whitelist). Nenhuma deixará de ser seguida.",
             parar: "Parar",
-            parando: "Parando...",
-            parado: "Lote parado por você: %s de %s conta(s) processada(s).",
-            limite: "Limite de %s unfollows em 24 horas atingido. O lote parou. Tente de novo em %s.",
-            bloqueado: "⚠️ O Instagram bloqueou a ação ou pediu uma verificação. O lote parou para proteger sua conta. Novas ações ficam em espera por 24 horas.",
-            espera: "O app está em espera depois de um bloqueio do Instagram. Tente de novo em %s.",
-            sessao: "⚠️ O Instagram recusou a sua sessão. O lote parou. Recarregue a página, entre na conta de novo e tente outra vez.",
-            gravacao: "⚠️ Não foi possível gravar o contador de unfollows (armazenamento do navegador cheio ou bloqueado). O lote parou para não passar do limite.",
-            ocupado: "Já existe um lote de unfollow em andamento nesta ou em outra aba. Espere ele terminar ou pare-o.",
-            erro: "⚠️ O lote parou por um erro inesperado. Veja o console do navegador.",
-            whitelist: "⚠️ A whitelist não foi gravada (armazenamento do navegador cheio ou bloqueado). A mudança vale só até você recarregar a página.",
-            semLista: "O Instagram respondeu sem a lista de contas. O unfollow foi bloqueado. Faça a varredura de novo mais tarde.",
-            vaziaComMais: "O Instagram devolveu uma página vazia antes do fim da lista. O unfollow foi bloqueado. Faça a varredura de novo mais tarde.",
-            listaCurta: "O Instagram devolveu %s de %s conta(s) da lista. O unfollow foi bloqueado. Faça a varredura de novo mais tarde.",
-            semConfirmar: "O Instagram devolveu %s conta(s) da lista e não foi possível obter o total do perfil para conferir se ela está completa. O unfollow foi bloqueado. Faça a varredura de novo mais tarde.",
-            cacheRecusado: "⚠️ A varredura salva neste navegador foi ignorada: ela é de uma versão antiga, ficou incompleta ou está corrompida. Faça a varredura de novo. Sua whitelist e suas configurações não mudaram.",
-            aceitas: "\n\nContas que já aceitaram contam no limite de %s unfollows em 24 horas. Restam %s agora.",
-            naoReciclado: "%s não foi reciclada: o pedido não está mais pendente ou não foi possível confirmar isso. Nada foi enviado."
+            parando: "Parando",
+            fechar: "Fechar",
+            parado: "A fila foi interrompida pelo usuário. Contas processadas: %s de %s.",
+            limite: "O limite de %s contas em 24 horas para deixar de seguir foi atingido, e a fila foi interrompida. Tente novamente em %s.",
+            pausa: "Pausa de segurança de %s antes da próxima conta.",
+            bloqueado: "O Instagram bloqueou a ação ou solicitou uma verificação. A fila foi interrompida para proteger a conta. Novas ações ficarão em espera por 24 horas.",
+            espera: "O aplicativo está em espera após um bloqueio do Instagram. Tente novamente em %s.",
+            sessao: "O Instagram recusou a sessão atual, e a fila foi interrompida. Recarregue a página, entre na conta novamente e repita a operação.",
+            gravacao: "Não foi possível gravar o contador de contas que deixaram de ser seguidas, porque o armazenamento do navegador está cheio ou bloqueado. A fila foi interrompida para não exceder o limite.",
+            ocupado: "Já existe uma fila para deixar de seguir em andamento nesta ou em outra aba. Aguarde o término ou interrompa a fila.",
+            erro: "A fila foi interrompida por um erro inesperado. Consulte os detalhes no console do navegador.",
+            whitelist: "A lista de proteção (Whitelist) não foi gravada, porque o armazenamento do navegador está cheio ou bloqueado. A alteração é válida somente até o recarregamento da página.",
+            semLista: "O Instagram respondeu sem a lista de contas. A opção de deixar de seguir foi bloqueada. Repita a verificação mais tarde.",
+            vaziaComMais: "O Instagram retornou uma página vazia antes do fim da lista. A opção de deixar de seguir foi bloqueada. Repita a verificação mais tarde.",
+            listaCurta: "O Instagram retornou %s de %s conta(s) da lista. A opção de deixar de seguir foi bloqueada. Repita a verificação mais tarde.",
+            semConfirmar: "O Instagram retornou %s conta(s) da lista, e não foi possível obter o total do perfil para confirmar que ela está completa. A opção de deixar de seguir foi bloqueada. Repita a verificação mais tarde.",
+            cacheRecusado: "A verificação salva neste navegador foi ignorada, porque é de uma versão anterior, está incompleta ou está corrompida. Realize uma nova verificação. A lista de proteção (Whitelist) e as configurações não foram alteradas.",
+            aceitas: "\n\nAs contas que já aceitaram o pedido são consideradas no limite de %s contas a cada 24 horas. Disponíveis agora: %s.",
+            naoReciclado: "%s não foi reciclada: o pedido não está mais pendente ou não foi possível confirmar essa condição. Nenhuma solicitação foi enviada."
         },
         en: {
-            confirmar: "Unfollow %s account(s)?\n\nLimit of %s every 24 hours. %s left now.",
-            confirmarParcial: "\nThe queue stops when the limit runs out.",
-            protegidas: "\n%s whitelisted account(s) will be skipped.",
-            semAlvo: "The selected accounts are whitelisted. None will be unfollowed.",
+            confirmar: "Do you want to unfollow %s account(s)?\n\nLimit: %s accounts every 24 hours. Available now: %s.",
+            confirmarParcial: "\nThe queue will stop when the limit is reached.",
+            protegidas: "\nWhitelisted accounts that will not be included: %s.",
+            semAlvo: "All of the selected accounts are whitelisted. None will be unfollowed.",
             parar: "Stop",
-            parando: "Stopping...",
-            parado: "Queue stopped by you: %s of %s account(s) processed.",
-            limite: "Limit of %s unfollows every 24 hours reached. The queue stopped. Try again in %s.",
-            bloqueado: "⚠️ Instagram blocked the action or asked for a checkpoint. The queue stopped to protect your account. New actions are on hold for 24 hours.",
+            parando: "Stopping",
+            fechar: "Close",
+            parado: "The queue was stopped by the user. Accounts processed: %s of %s.",
+            limite: "The limit of %s accounts unfollowed in 24 hours was reached, and the queue was stopped. Try again in %s.",
+            pausa: "Safety pause of %s before the next account.",
+            bloqueado: "Instagram blocked the action or requested a verification. The queue was stopped to protect the account. New actions will remain on hold for 24 hours.",
             espera: "The app is on hold after an Instagram block. Try again in %s.",
-            sessao: "⚠️ Instagram refused your session. The queue stopped. Reload the page, log in again, and retry.",
-            gravacao: "⚠️ Could not save the unfollow counter (browser storage full or blocked). The queue stopped so it won't exceed the limit.",
-            ocupado: "An unfollow queue is already running in this or another tab. Wait for it to finish or stop it.",
-            erro: "⚠️ The queue stopped after an unexpected error. See the browser console.",
-            whitelist: "⚠️ The whitelist was not saved (browser storage full or blocked). The change lasts only until you reload the page.",
-            semLista: "Instagram answered without the account list. Unfollow is blocked. Scan again later.",
-            vaziaComMais: "Instagram returned an empty page before the end of the list. Unfollow is blocked. Scan again later.",
-            listaCurta: "Instagram returned %s of %s account(s) in the list. Unfollow is blocked. Scan again later.",
-            semConfirmar: "Instagram returned %s account(s) in the list, and the profile total could not be read to check that it is complete. Unfollow is blocked. Scan again later.",
-            cacheRecusado: "⚠️ The scan saved in this browser was ignored: it is from an old version, incomplete, or corrupted. Scan again. Your whitelist and settings have not changed.",
-            aceitas: "\n\nAccounts that already accepted count toward the limit of %s unfollows every 24 hours. %s left now.",
-            naoReciclado: "%s was not recycled: the request is no longer pending, or that could not be confirmed. Nothing was sent."
+            sessao: "Instagram refused the current session, and the queue was stopped. Reload the page, log in again, and repeat the operation.",
+            gravacao: "The counter of unfollowed accounts could not be saved because the browser storage is full or blocked. The queue was stopped so that the limit is not exceeded.",
+            ocupado: "An unfollow queue is already in progress in this or another tab. Wait until it finishes or stop it.",
+            erro: "The queue was stopped by an unexpected error. See the browser console for details.",
+            whitelist: "The whitelist was not saved because the browser storage is full or blocked. The change is valid only until the page is reloaded.",
+            semLista: "Instagram responded without the list of accounts. Unfollow was disabled. Repeat the scan later.",
+            vaziaComMais: "Instagram returned an empty page before the end of the list. Unfollow was disabled. Repeat the scan later.",
+            listaCurta: "Instagram returned %s of %s account(s) in the list. Unfollow was disabled. Repeat the scan later.",
+            semConfirmar: "Instagram returned %s account(s) in the list, and the profile total could not be obtained to confirm that the list is complete. Unfollow was disabled. Repeat the scan later.",
+            cacheRecusado: "The scan saved in this browser was ignored because it is from an earlier version, incomplete, or corrupted. Run a new scan. The whitelist and the settings were not changed.",
+            aceitas: "\n\nAccounts that have already accepted the request count toward the limit of %s accounts every 24 hours. Available now: %s.",
+            naoReciclado: "%s was not recycled: the request is no longer pending, or this could not be confirmed. No request was sent."
         },
         es: {
-            confirmar: "¿Dejar de seguir %s cuenta(s)?\n\nLímite de %s cada 24 horas. Quedan %s ahora.",
-            confirmarParcial: "\nLa cola se detiene cuando se agota el límite.",
-            protegidas: "\nSe omitirán %s cuenta(s) de la lista blanca.",
-            semAlvo: "Las cuentas seleccionadas están en la lista blanca. No se dejará de seguir a ninguna.",
+            confirmar: "¿Desea dejar de seguir %s cuenta(s)?\n\nLímite: %s cuentas cada 24 horas. Disponibles ahora: %s.",
+            confirmarParcial: "\nLa cola se detendrá cuando se alcance el límite.",
+            protegidas: "\nCuentas de la lista blanca que no se incluirán: %s.",
+            semAlvo: "Todas las cuentas seleccionadas están en la lista blanca. No se dejará de seguir ninguna.",
             parar: "Detener",
-            parando: "Deteniendo...",
-            parado: "Detuviste la cola: %s de %s cuenta(s) procesada(s).",
-            limite: "Alcanzaste el límite de %s unfollows cada 24 horas. La cola se detuvo. Inténtalo de nuevo en %s.",
-            bloqueado: "⚠️ Instagram bloqueó la acción o pidió una verificación. La cola se detuvo para proteger tu cuenta. Las nuevas acciones quedan en espera 24 horas.",
-            espera: "La app está en espera tras un bloqueo de Instagram. Inténtalo de nuevo en %s.",
-            sessao: "⚠️ Instagram rechazó tu sesión. La cola se detuvo. Recarga la página, inicia sesión de nuevo y vuelve a intentarlo.",
-            gravacao: "⚠️ No se pudo guardar el contador de unfollows (almacenamiento del navegador lleno o bloqueado). La cola se detuvo para no superar el límite.",
-            ocupado: "Ya hay una cola de unfollow en curso en esta u otra pestaña. Espera a que termine o detenla.",
-            erro: "⚠️ La cola se detuvo por un error inesperado. Revisa la consola del navegador.",
-            whitelist: "⚠️ La lista blanca no se guardó (almacenamiento del navegador lleno o bloqueado). El cambio dura solo hasta que recargues la página.",
-            semLista: "Instagram respondió sin la lista de cuentas. El unfollow está bloqueado. Escanea de nuevo más tarde.",
-            vaziaComMais: "Instagram devolvió una página vacía antes del final de la lista. El unfollow está bloqueado. Escanea de nuevo más tarde.",
-            listaCurta: "Instagram devolvió %s de %s cuenta(s) de la lista. El unfollow está bloqueado. Escanea de nuevo más tarde.",
-            semConfirmar: "Instagram devolvió %s cuenta(s) de la lista y no se pudo obtener el total del perfil para comprobar si está completa. El unfollow está bloqueado. Escanea de nuevo más tarde.",
-            cacheRecusado: "⚠️ Se ignoró el escaneo guardado en este navegador: es de una versión antigua, quedó incompleto o está dañado. Escanea de nuevo. Tu lista blanca y tus ajustes no cambiaron.",
-            aceitas: "\n\nLas cuentas que ya aceptaron cuentan para el límite de %s unfollows cada 24 horas. Quedan %s ahora.",
-            naoReciclado: "%s no se recicló: la solicitud ya no está pendiente o no se pudo confirmar. No se envió nada."
+            parando: "Deteniendo",
+            fechar: "Cerrar",
+            parado: "El usuario detuvo la cola. Cuentas procesadas: %s de %s.",
+            limite: "Se alcanzó el límite de %s cuentas en 24 horas para dejar de seguir y la cola se detuvo. Inténtelo de nuevo en %s.",
+            pausa: "Pausa de seguridad de %s antes de la siguiente cuenta.",
+            bloqueado: "Instagram bloqueó la acción o solicitó una verificación. La cola se detuvo para proteger la cuenta. Las nuevas acciones quedarán en espera durante 24 horas.",
+            espera: "La aplicación está en espera tras un bloqueo de Instagram. Inténtelo de nuevo en %s.",
+            sessao: "Instagram rechazó la sesión actual y la cola se detuvo. Recargue la página, inicie sesión de nuevo y repita la operación.",
+            gravacao: "No se pudo guardar el contador de cuentas que se dejaron de seguir, porque el almacenamiento del navegador está lleno o bloqueado. La cola se detuvo para no superar el límite.",
+            ocupado: "Ya hay una cola para dejar de seguir en curso en esta u otra pestaña. Espere a que termine o deténgala.",
+            erro: "La cola se detuvo por un error inesperado. Consulte los detalles en la consola del navegador.",
+            whitelist: "La lista blanca no se guardó, porque el almacenamiento del navegador está lleno o bloqueado. El cambio es válido solo hasta que se recargue la página.",
+            semLista: "Instagram respondió sin la lista de cuentas. La opción de dejar de seguir se desactivó. Repita el escaneo más tarde.",
+            vaziaComMais: "Instagram devolvió una página vacía antes del final de la lista. La opción de dejar de seguir se desactivó. Repita el escaneo más tarde.",
+            listaCurta: "Instagram devolvió %s de %s cuenta(s) de la lista. La opción de dejar de seguir se desactivó. Repita el escaneo más tarde.",
+            semConfirmar: "Instagram devolvió %s cuenta(s) de la lista y no se pudo obtener el total del perfil para confirmar que está completa. La opción de dejar de seguir se desactivó. Repita el escaneo más tarde.",
+            cacheRecusado: "Se ignoró el escaneo guardado en este navegador, porque es de una versión anterior, está incompleto o está dañado. Realice un nuevo escaneo. La lista blanca y los ajustes no se modificaron.",
+            aceitas: "\n\nLas cuentas que ya aceptaron la solicitud cuentan para el límite de %s cuentas cada 24 horas. Disponibles ahora: %s.",
+            naoReciclado: "%s no se recicló: la solicitud ya no está pendiente o no se pudo confirmar esta condición. No se envió ninguna solicitud."
         }
     };
     // O app oferece inglês, espanhol e turco. Em navegador em português, o inglês dá lugar ao português; turco usa inglês.
@@ -98,6 +104,34 @@ const rgApp = (() => {
         const horas = Math.floor(minutos / 60);
         return horas ? `${horas} h ${minutos % 60} min` : `${minutos} min`;
     };
+
+    // ---------- Ícones e faixa ----------
+    // rgSvg e rgBanner são do script base, onde fica a GETFL(): o painel e o app usam os mesmos desenhos.
+    // Com "so", o ícone fica sem texto ao lado; quem chama dá o nome acessível ao botão.
+    const icone = (React, nome, tamanho = 16, so = false) => React.createElement("span", {
+        className: so ? "rg-ico rg-solo" : "rg-ico",
+        "aria-hidden": "true",
+        dangerouslySetInnerHTML: { __html: rgSvg(nome, tamanho) }
+    });
+    const ICONE_DO_AVISO = { success: "checkCircle", error: "xCircle", warning: "alert", info: "info" };
+    const iconeDoAviso = (React, tipo) => icone(React, ICONE_DO_AVISO[tipo] || "info");
+    // Link de paginação do app: vira botão para o teclado e para o leitor de tela, e continua sendo <a> para o "Marcar todos".
+    const seta = (React, nome, rotulo, aoClicar) => React.createElement("a", {
+        role: "button",
+        tabIndex: 0,
+        "aria-label": rotulo,
+        title: rotulo,
+        onClick: aoClicar,
+        onKeyDown: evento => {
+            if (evento.key !== "Enter" && evento.key !== " ") return;
+            evento.preventDefault();
+            evento.currentTarget.click();
+        }
+    }, icone(React, nome, 16, true));
+    // Duas versões da mesma faixa; o CSS do script base mostra a que cabe na tela.
+    const banner = (React, frase, etiquetas) => React.createElement("div", { className: "rg-appbanner" },
+        React.createElement("div", { className: "rg-appbanner-amplo", dangerouslySetInnerHTML: { __html: rgBanner("rg-bn-amplo", frase, etiquetas.split("|")) } }),
+        React.createElement("div", { className: "rg-appbanner-compacto", dangerouslySetInnerHTML: { __html: rgBanner("rg-bn-compacto", frase) } }));
 
     let mostrarToast = null;
     let idiomaAtual = { current: "en" };
@@ -337,7 +371,7 @@ const rgApp = (() => {
             await dormir(base + Math.floor(Math.random() * 0.2 * base));
             if (enviados % 5 || lote.parado) return;
             const pausa = tempos.current.timeToWaitAfterFiveUnfollows;
-            avisar(textos.t(idioma.current, "sleepingSafety", `${Math.round(pausa / 6e4)}m`));
+            avisar(t("pausa", duracao(pausa)));
             await dormir(pausa);
             avisar("");
         };
@@ -483,5 +517,5 @@ const rgApp = (() => {
         pararPedidos?.();
     };
 
-    return { txt, duracao, ligar, fase, faseDe, fasePedidos, whitelistGravada, whitelistNaoGravou, whitelistEmMemoria: () => whitelistMemoria, semProtegidas, comMotivo, conferirPagina, salvarVarredura, varreduraValida, cacheRecusado: () => cacheRecusado, recusa, recusaPedido, confirmar, parar, iniciarLote, avisoAceitas, comTrava, enviarPedido };
+    return { txt, duracao, icone, iconeDoAviso, seta, banner, fechar: () => txt(idiomaAtual.current, "fechar"), ligar, fase, faseDe, fasePedidos, whitelistGravada, whitelistNaoGravou, whitelistEmMemoria: () => whitelistMemoria, semProtegidas, comMotivo, conferirPagina, salvarVarredura, varreduraValida, cacheRecusado: () => cacheRecusado, recusa, recusaPedido, confirmar, parar, iniciarLote, avisoAceitas, comTrava, enviarPedido };
 })();
