@@ -30,19 +30,23 @@
 
 Instagram does not show, in one place, the accounts that stopped following you or never followed you back. **Instagram Unfollowers** adds to instagram.com a **floating panel** that opens the InstagramUnfollowers app, lists those accounts, and allows you to **unfollow them in batches**, with a limit every 24 hours and a whitelist. The panel also hides sponsored posts and provides other browsing tools.
 
-![List of accounts that do not follow you back in the InstagramUnfollowers app, with the RG Tools panel open on the right](assets/capturas/principal-en.png)
+![List of accounts that do not follow you back in the InstagramUnfollowers app, with the RG Tools panel open on the left](assets/capturas/principal-en.png)
 
 ## <img src="assets/icones/capturas.svg" alt="" width="24" height="24" align="absmiddle"> Screenshots
 
-The screenshots were taken with the script on a test page, using fictitious accounts. They are from an earlier version, in which the panel became a bar at the bottom of the screen.
+The screenshots were taken with the script on a test page, using fictitious accounts.
 
 | Home screen | Results list |
 |---|---|
-| ![Home screen of the app, with the Run Scan button, the Manage Pending Requests area, and the panel bar at the bottom of the screen](assets/capturas/inicial-en.png) | ![Scan result, with filters, counters, three selected accounts, and the Unfollow button](assets/capturas/lista-en.png) |
+| ![Home screen of the app, with the Run Scan button, the Manage Pending Requests area, and the panel collapsed at the left edge](assets/capturas/inicial-en.png) | ![Scan result, with filters, counters, three selected accounts, and the Unfollow button](assets/capturas/lista-en.png) |
 
 | Script panel | Settings |
 |---|---|
-| ![RG Tools panel with the buttons Detect who does not follow back, Select all, Hide ads, Reduce list, Back to top, and Continuous following](assets/capturas/painel-en.png) | ![Settings window with the interval, the follow limits, and the update options](assets/capturas/configuracoes-en.png) |
+| ![RG Tools panel with the buttons Detect who does not follow back, Select all, Reduce list, Back to top, Hide ads, and Continuous following](assets/capturas/painel-en.png) | ![Settings window with the interval, the follow limits, and the update options](assets/capturas/configuracoes-en.png) |
+
+| Language menu | Batch result |
+|---|---|
+| ![Language menu open in the app toolbar, with English, Español, Türkçe, and Português (Brasil)](assets/capturas/idiomas-en.png) | ![Finished queue, with three unfollowed accounts, one account kept because it follows the user, and the matching notice in the corner of the screen](assets/capturas/lote-en.png) |
 
 **Pending follow requests:** the follow requests sent by the user are read from Instagram's data export and can be reviewed and cancelled in batches:
 

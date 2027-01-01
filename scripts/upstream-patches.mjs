@@ -385,6 +385,40 @@ const AJUSTES_DE_FONTE = [
     ["títulos das configurações", ".settings-module .module-header h3,.whitelist-header h4{color:var(--text);"]
 ].map(([nome, ancora, extra = ""]) => ({ nome: `fonte sem serifa: ${nome}`, de: ancora + FONTE_SERIFADA, para: `${ancora}font-family:inherit${extra}` }));
 
+// Até 980 px, o cabeçalho cresce com as linhas de botões e ocupa o próprio espaço, e o conteúdo começa logo abaixo dele.
+// A classe repetida vence as regras da faixa de aviso. Na tela inicial ele continua fixo, porque o espaço dele já está reservado.
+const CABECALHO_ESTREITO = "@media(max-width: 980px){html .iu .app-header-content{height:auto;padding-block:.6rem}"
+    + ".iu .app-header.app-header~.workspace-layout .app-sidebar{padding-top:1rem !important}"
+    + ".iu .app-header.app-header~.workspace-layout :is(.results-container,.unfollow-log-container){padding-top:0 !important}}"
+    + "@media(min-width: 621px) and (max-width: 980px){html .iu:not(:has(.launch-screen)) .app-header{position:sticky}}"
+    // Em tela de celular, a busca ocupa uma linha e as caixas Página e Todos dividem a seguinte.
+    + "@media(max-width: 620px){.iu .toolbar-search{flex-wrap:wrap}.iu .app-header .search-bar{flex:1 1 100%}.iu .toolbar-search .select-toggle{flex:1;justify-content:center}}";
+// De 981 a 1260 px, os controles não cabem em uma linha: a busca e as caixas descem para a segunda.
+// O cabeçalho continua fixo, e a barra lateral, a lista e as abas reservam a altura dele, com e sem a faixa de aviso.
+const CABECALHO_MEDIO = "@media(min-width: 981px) and (max-width: 1260px){.iu{--rg-cabecalho:calc(7.25rem + 1px)}"
+    + ".iu:is(.has-scan-warning,:has(.cr-has-banner)){--rg-cabecalho:calc(7.25rem + 29px)}"
+    + "html .iu:not(:has(.launch-screen)) .app-header{height:auto}"
+    + "html .iu:not(:has(.launch-screen)) .app-header-content{height:7.25rem;flex-wrap:wrap;align-content:center;row-gap:.6rem}"
+    + ".iu:not(:has(.launch-screen)) .toolbar-search{width:100%;margin-left:0}"
+    + ".iu:not(:has(.launch-screen)) .app-header .search-bar{flex:1;width:auto;min-width:0}"
+    + ".iu .app-header.app-header~.workspace-layout .app-sidebar{padding-top:calc(var(--rg-cabecalho) + 1rem) !important}"
+    + ".iu .app-header.app-header~.workspace-layout :is(.results-container,.unfollow-log-container){padding-top:var(--rg-cabecalho) !important}"
+    + ".iu .app-header.app-header~.workspace-layout .tabs-container{top:var(--rg-cabecalho) !important}}";
+// Até 480 px, o nome quebra de linha, as etiquetas descem para baixo dele e a caixa de seleção fica sempre dentro da linha.
+const LISTA_NO_CELULAR = "@media(max-width: 480px){html .iu .tabs-container .tab{min-width:0;font-size:1.15rem}"
+    + ".iu .result-item>.grow{min-width:0;flex-wrap:wrap}"
+    + ".iu .result-item .avatar-container{flex:none}"
+    + ".iu .result-item .grow>.column{flex:1;min-width:calc(100% - 75px - 1.5rem);margin:.5rem .75rem;overflow-wrap:anywhere}"
+    + ".iu .result-item .grow>.column+*{margin-left:calc(75px + .75rem);justify-content:flex-start}"
+    + ".iu .result-item .account-checkbox{flex:none}"
+    + ".iu .unfollow-log-container{overflow-wrap:anywhere}}";
+const FIM_DO_CSS = ".iu .launch-actions .launch-note{align-self:center}";
+const AJUSTES_DO_CABECALHO = [
+    { nome: "cabeçalho em janela estreita", de: FIM_DO_CSS, para: FIM_DO_CSS + CABECALHO_ESTREITO + CABECALHO_MEDIO + LISTA_NO_CELULAR },
+    // Com a borda do cabeçalho, a faixa soma os 28 px que o CSS original reserva para ela.
+    { nome: "altura da faixa de aviso", de: ".iu .scan-warning-banner{width:100%;min-height:32px;", para: ".iu .scan-warning-banner{width:100%;min-height:27px;" }
+];
+
 // Forma comum: { nome, de, para }. Para trocar um trecho longo: { nome, inicio, fim, sha256, para }.
 export const AJUSTES = [
     // 1. Whitelist
@@ -940,7 +974,8 @@ export const AJUSTES = [
         para: '.filter(Boolean).join(". ")'
     },
     ...AJUSTES_DE_TEXTO,
-    ...AJUSTES_DE_FONTE
+    ...AJUSTES_DE_FONTE,
+    ...AJUSTES_DO_CABECALHO
 ];
 
 const contar = (texto, trecho) => texto.split(trecho).length - 1;
