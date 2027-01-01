@@ -14,6 +14,7 @@
 - Com a função Seguir continuamente ativada, o aplicativo de verificação não é aberto, e um aviso pede que ela seja desativada antes.
 - Avisos do aplicativo fecham sozinhos em cerca de 6 segundos, com pausa ao passar o mouse ou focar. A pausa de segurança também aparece no status do painel.
 - O aviso de Seguir continuamente ativado (ao clicar em Detectar ou Verificar) e os três avisos de função interrompida (lista não carregada, registro não gravado e botão Seguir não encontrado) passam a ser avisos que fecham sozinhos em 15 segundos, com botão para fechar, sem bloquear a tela. No caso de função interrompida, o motivo continua no painel.
+- Cabeçalho do aplicativo em janelas de até 980 px: o campo Buscar contas e as caixas Página e Todos ficam dentro do cabeçalho, sem passar da borda nem cobrir os filtros. Em telas de celular, o campo ocupa a linha inteira. A faixa de aviso da verificação não cobre mais o topo da lista.
 
 ## 8.1798698258334 (31/12/2026)
 

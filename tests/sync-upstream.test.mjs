@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { baseOf, buildScript, compareVersion, contentOf, decide, extractUpstream, hash, licenseComment, nextVersion, pickApproved, versionOf } from "../scripts/sync-upstream.mjs";
-import { AJUSTES, sha256 } from "../scripts/upstream-patches.mjs";
+import { AJUSTES, aplicarAjustes, sha256 } from "../scripts/upstream-patches.mjs";
 import { BUNDLE, RAIZ, SCRIPT_BASE, STATUS_INICIAL, criarRepo, nomeDoScript, semCR } from "./apoio/repo.mjs";
 
 const GIST = "api.github.com/gists/50499db214cfdf871696c0b410c73e2c";
@@ -265,6 +265,21 @@ describe("cópia aprovada do repositório", () => {
 
     test(".gitattributes mantém os arquivos .js em LF", () => {
         assert.match(ler(".gitattributes"), /^\*\.js\s+text\s+eol=lf\s*$/m);
+    });
+});
+
+describe("cabeçalho do aplicativo", () => {
+    const css = aplicarAjustes(BUNDLE);
+
+    test("em janela estreita, a altura automática vem depois da altura fixa do CSS original", () => {
+        const fixa = css.indexOf(".iu .app-header-content{height:4.5rem;");
+        const automatica = css.indexOf("@media(max-width: 980px){html .iu .app-header-content{height:auto;");
+        assert.ok(fixa > 0 && automatica > fixa);
+    });
+
+    test("a faixa de aviso e a borda do cabeçalho somam os 28 px reservados no CSS original", () => {
+        assert.match(css, /\.iu\.has-scan-warning\{--header-height: calc\(4\.5rem \+ 28px\)\}/);
+        assert.match(css, /\.iu \.scan-warning-banner\{width:100%;min-height:27px;/);
     });
 });
 
