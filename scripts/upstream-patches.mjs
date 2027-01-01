@@ -2,6 +2,7 @@
 // Cada âncora precisa casar exatamente uma vez no bundle original; se qualquer uma falhar, nada é publicado.
 // As funções rgApp.* ficam em scripts/upstream-runtime.js.
 import crypto from "node:crypto";
+import { TEXTOS_PT } from "./upstream-pt.mjs";
 
 export const sha256 = texto => crypto.createHash("sha256").update(texto, "utf8").digest("hex");
 
@@ -19,7 +20,6 @@ const TEXTOS_DO_APP = {
         ["searchPlaceholder", "Search users...", "Search users"],
         ["filterClearConfirm", "Changing filter options will clear selected users", "Changing the filters clears the selected users."],
         ["partialScanWarning", "\u26A0\uFE0F Incomplete scan: it was interrupted before every account was checked, so some non-followers may be missing. Mass unfollow is disabled to protect your account.", "Incomplete scan: it was interrupted before every account was checked, so some accounts that do not follow you back may be missing. Unfollow is disabled to protect your account."],
-        ["unfollowConfirm", "Are you sure you want to unfollow the selected accounts?", "Do you want to unfollow the selected accounts?"],
         ["scanInProgressWait", "Scan in progress: please wait until scan finishes to unfollow.", "A scan is in progress. Wait until it finishes to unfollow."],
         ["selectAtLeastOneUser", "Must select at least a single user to unfollow", "Select at least one user to unfollow."],
         ["settingsWarning1", "WARNING: Modifying these settings can lead to your account being banned.", "Changing these settings may lead to restrictions on your account."],
@@ -27,7 +27,6 @@ const TEXTOS_DO_APP = {
         ["warningPrefix", "WARNING:", "Warning:"],
         ["clearWhitelistConfirm", "Are you sure you want to clear your whitelist?", "Do you want to clear your whitelist?"],
         ["whitelistExported", "Whitelist exported successfully!", "The whitelist was exported."],
-        ["whitelistImported", "Whitelist imported successfully!", "The whitelist was imported."],
         ["whitelistCleared", "Whitelist cleared!", "The whitelist was cleared."],
         ["pasteWhitelistPlaceholder", "Paste usernames here (separated by commas, spaces, or newlines)...", "Paste usernames here, separated by commas, spaces, or line breaks."],
         ["pastedUsersAdded", "Added %s new users to whitelist!", "New users added to the whitelist: %s."],
@@ -91,7 +90,6 @@ const TEXTOS_DO_APP = {
         ["crRefollowRefused", "Instagram is refusing requests - %s cancelled but not re-followed, marked unverified", "Instagram is refusing requests. The request to %s was cancelled but not sent again, and was marked as unverified."],
         ["crRefollowFailed", "Cancel succeeded but failed to resend to %s — marked unverified for re-scan", "The request was cancelled, but could not be sent again to %s. It was marked as unverified for a new scan."],
         ["crRecycleAborted", "Recycle stopped so no more protected requests are cancelled", "The recycling was stopped so that no other protected request is cancelled."],
-        ["crBlockedWait", "Instagram blocked actions recently. Wait %s min before trying again", "Instagram blocked actions recently. Wait %s minutes before trying again."],
         ["crFilterClearsSelection", "Changing filter options will clear selected accounts", "Changing the filters clears the selected accounts."],
         ["crImportNotArray", "Invalid file: expected a JSON array", "Invalid file: a JSON list was expected."],
         ["crImportNoUsernames", "No usernames found in the file", "No usernames were found in the file."],
@@ -136,7 +134,6 @@ const TEXTOS_DO_APP = {
         ["searchPlaceholder", "Buscar usuarios...", "Buscar usuarios"],
         ["filterClearConfirm", "Cambiar los filtros borrará los usuarios seleccionados", "Cambiar los filtros borra los usuarios seleccionados."],
         ["partialScanWarning", "\u26A0\uFE0F Escaneo incompleto: se interrumpió antes de revisar todas las cuentas, por lo que pueden faltar cuentas que no te siguen. El unfollow masivo ha sido desactivado por seguridad.", "Escaneo incompleto: se interrumpió antes de revisar todas las cuentas, por lo que pueden faltar cuentas que no le siguen. La opción de dejar de seguir está desactivada para proteger su cuenta."],
-        ["unfollowConfirm", "¿Estás seguro de dejar de seguir a las cuentas seleccionadas?", "¿Desea dejar de seguir las cuentas seleccionadas?"],
         ["scanInProgressWait", "Escaneo en progreso: espera a que termine para dejar de seguir.", "Hay un escaneo en curso. Espere a que termine para dejar de seguir."],
         ["selectAtLeastOneUser", "Debes seleccionar al menos un usuario", "Seleccione al menos un usuario."],
         ["timeBetweenUnfollows", "Tiempo entre cada unfollow", "Tiempo entre cada acción de dejar de seguir"],
@@ -144,10 +141,8 @@ const TEXTOS_DO_APP = {
         ["settingsWarning1", "ADVERTENCIA: Modificar estos valores puede provocar bloqueos en tu cuenta.", "Modificar estos valores puede provocar restricciones en su cuenta."],
         ["settingsWarning2", "¡ÚSALO BAJO TU PROPIO RIESGO!", "El uso de estos ajustes es responsabilidad del usuario."],
         ["warningPrefix", "ADVERTENCIA:", "Advertencia:"],
-        ["whitelistDescription", "Administra las cuentas que deseas proteger para no dejarlas de seguir.", "Administre las cuentas que desea proteger."],
         ["clearWhitelistConfirm", "¿Estás seguro de que deseas borrar tu lista blanca?", "¿Desea borrar su lista blanca?"],
         ["whitelistExported", "¡Lista blanca exportada correctamente!", "La lista blanca se exportó."],
-        ["whitelistImported", "¡Lista blanca importada correctamente!", "La lista blanca se importó."],
         ["whitelistCleared", "¡Lista blanca borrada!", "La lista blanca se borró."],
         ["whitelistTip", "Exporta tu lista blanca para guardarla como copia de seguridad. Puedes importarla después para restaurar tus usuarios guardados.", "Exporte su lista blanca para guardarla como copia de seguridad. Después puede importarla para restaurar los usuarios guardados."],
         ["pasteWhitelistPlaceholder", "Pega nombres de usuario aquí (separados por comas, espacios o saltos de línea)...", "Pegue aquí los nombres de usuario, separados por comas, espacios o saltos de línea."],
@@ -211,7 +206,6 @@ const TEXTOS_DO_APP = {
         ["crRefollowRefused", "Instagram está rechazando peticiones - %s cancelada pero no se volvió a seguir, marcada sin verificar", "Instagram está rechazando solicitudes. La solicitud a %s se canceló, pero no se volvió a enviar, y quedó marcada como sin verificar."],
         ["crRefollowFailed", "Cancelación correcta pero no se pudo reenviar a %s — marcada sin verificar para volver a escanear", "La solicitud se canceló, pero no se pudo volver a enviar a %s. Quedó marcada como sin verificar para un nuevo escaneo."],
         ["crRecycleAborted", "Reciclado detenido para no cancelar más solicitudes protegidas", "El reciclado se detuvo para no cancelar otras solicitudes protegidas."],
-        ["crBlockedWait", "Instagram ha bloqueado acciones hace poco. Espera %s min antes de volver a intentarlo", "Instagram bloqueó acciones recientemente. Espere %s minutos antes de volver a intentarlo."],
         ["crFilterClearsSelection", "Cambiar los filtros borrará las cuentas seleccionadas", "Cambiar los filtros borra las cuentas seleccionadas."],
         ["crImportNotArray", "Archivo no válido: se esperaba un array JSON", "Archivo no válido: se esperaba una lista JSON."],
         ["crImportNoUsernames", "No se encontraron usuarios en el archivo", "No se encontraron nombres de usuario en el archivo."],
@@ -260,7 +254,6 @@ const TEXTOS_DO_APP = {
         ["settingsWarning2", "RİSK TAMAMEN SİZE AİTTİR!!!!", "Bu ayarların kullanımı kullanıcının sorumluluğundadır."],
         ["warningPrefix", "UYARI:", "Uyarı:"],
         ["whitelistExported", "Beyaz liste başarıyla dışa aktarıldı!", "Beyaz liste dışa aktarıldı."],
-        ["whitelistImported", "Beyaz liste başarıyla içe aktarıldı!", "Beyaz liste içe aktarıldı."],
         ["whitelistCleared", "Beyaz liste temizlendi!", "Beyaz liste temizlendi."],
         ["pasteWhitelistPlaceholder", "Kullanıcı adlarını buraya yapıştırın (virgül, boşluk veya satırla ayrılmış)...", "Kullanıcı adlarını buraya yapıştırın; virgül, boşluk veya satır sonu ile ayırın."],
         ["pastedUsersAdded", "Beyaz listeye %s yeni kullanıcı eklendi!", "Beyaz listeye eklenen yeni kullanıcı sayısı: %s."],
@@ -312,7 +305,6 @@ const TEXTOS_DO_APP = {
         ["crRefollowRefused", "Instagram istekleri reddediyor - %s iptal edildi ancak yeniden istek gönderilmedi, doğrulanmadı olarak işaretlendi", "Instagram istekleri reddediyor. %s için istek iptal edildi ancak yeniden gönderilmedi ve doğrulanmadı olarak işaretlendi."],
         ["crRefollowFailed", "İptal başarılı ancak %s için istek yeniden gönderilemedi — yeniden taranmak üzere doğrulanmadı olarak işaretlendi", "İstek iptal edildi ancak %s için yeniden gönderilemedi. Yeniden taranmak üzere doğrulanmadı olarak işaretlendi."],
         ["crRecycleAborted", "Daha fazla korumalı istek iptal edilmesin diye yenileme durduruldu", "Başka korumalı isteklerin iptal edilmemesi için yenileme durduruldu."],
-        ["crBlockedWait", "Instagram yakın zamanda işlemleri engelledi. Tekrar denemeden önce %s dk bekleyin", "Instagram yakın zamanda işlemleri engelledi. Tekrar denemeden önce %s dakika bekleyin."],
         ["crFilterClearsSelection", "Filtreleri değiştirmek seçili hesapları temizler", "Filtreleri değiştirmek seçili hesapları temizler."],
         ["crImportNotArray", "Geçersiz dosya: JSON dizisi bekleniyordu", "Geçersiz dosya: JSON listesi bekleniyordu."],
         ["crImportNoUsernames", "Dosyada kullanıcı adı bulunamadı", "Dosyada kullanıcı adı bulunamadı."],
@@ -344,19 +336,28 @@ const TEXTOS_NOVOS = {
         rgBanner: "Identify who does not follow you back",
         rgTags: "Protected whitelist|Daily limit|Data in the browser",
         crRecycle: "Recycle",
-        crCalculating: "calculating"
+        crCalculating: "calculating",
+        rgMarkPage: "Select page",
+        rgMarkAll: "Select all",
+        rgPrivate: "Private"
     }],
     es: ["Auditoría local de cuenta", {
         rgBanner: "Identifique quién no le sigue",
         rgTags: "Lista blanca protegida|Límite diario|Datos en el navegador",
         crRecycle: "Reciclar",
-        crCalculating: "calculando"
+        crCalculating: "calculando",
+        rgMarkPage: "Seleccionar página",
+        rgMarkAll: "Seleccionar todos",
+        rgPrivate: "Privada"
     }],
     tr: ["Yerel hesap denetimi", {
         rgBanner: "Geri takip etmeyenleri belirleyin",
         rgTags: "Korumalı beyaz liste|Günlük sınır|Veriler tarayıcıda",
         crRecycle: "Yenile",
-        crCalculating: "hesaplanıyor"
+        crCalculating: "hesaplanıyor",
+        rgMarkPage: "Sayfayı seç",
+        rgMarkAll: "Tümünü seç",
+        rgPrivate: "Gizli"
     }]
 };
 const AJUSTES_DE_TEXTO = [
@@ -514,7 +515,7 @@ export const AJUSTES = [
     {
         nome: "fase da tela de pedidos",
         de: "var Ye=o.current,Ve=",
-        para: '(0,d.useLayoutEffect)((function(){rgApp.fasePedidos({rodando:W||xe?"unfollowing":j?"scanning":"",falhou:Boolean(Z.current),parado:I.current,parar:ct})}),[W,xe,j]);var rgPedidos={dados:p,lista:m,idioma:r,parado:function(){return I.current},protegida:ve},Ye=o.current,Ve='
+        para: '(0,d.useLayoutEffect)((function(){rgApp.fasePedidos({rodando:W||xe?"unfollowing":j?"scanning":"",falhou:Boolean(Z.current),parado:I.current,parar:ct})}),[W,xe,j]);var rgPedidos={dados:p,lista:m,util:f,idioma:r,parado:function(){return I.current},protegida:ve},Ye=o.current,Ve='
     },
     {
         nome: "bloqueio ao conferir a conta para a fila de pedidos",
@@ -524,7 +525,7 @@ export const AJUSTES = [
     {
         nome: "bloqueio e conferência final ao cancelar para a fila de pedidos",
         de: '"RATE_LIMIT"!==v?[3,22]:(a.status=d,[4,bt(a.username)])',
-        para: 'v&&v.motivo?"parado"===v.motivo?(a.status=d,[2,(p=n,"break")]):"protegida"===v.motivo?(a.status="skipped",i(),[2,(p=n,"continue")]):"resolvida"===v.motivo?(h="resolved",[3,14]):(a.status=v.status,mt(v.texto),[2,(p=n,"break")]):"RATE_LIMIT"!==v?[3,22]:(a.status="unverified",a.checked=!1,ht(),mt(rgApp.txt(r,"bloqueado")),[2,(p=n,"break")])'
+        para: 'v&&v.motivo?"parado"===v.motivo?(a.status=d,[2,(p=n,"break")]):"protegida"===v.motivo?(a.status="skipped",i(),[2,(p=n,"continue")]):"resolvida"===v.motivo?(h="resolved",[3,14]):"mantida"===v.motivo?(a.rgMantida=!0,Se(v.texto,"warning"),h="resolved",[3,14]):(a.status=v.status,mt(v.texto),[2,(p=n,"break")]):"RATE_LIMIT"!==v?[3,22]:(a.status="unverified",a.checked=!1,ht(),mt(rgApp.txt(r,"bloqueado")),[2,(p=n,"break")])'
     },
     {
         nome: "bloqueio e conferência final ao reciclar",
@@ -612,17 +613,121 @@ export const AJUSTES = [
         de: "},disabled:Ge,title:Ke>0?",
         para: "}))},disabled:Ge,title:Ke>0?"
     },
+    // Antes de deixar de seguir, cada conta é consultada: quem segue o usuário é mantido
+    {
+        nome: "conta mantida na fila de pedidos",
+        de: 'a.status="accepted",a.selected=!1,i(),[4,g()]',
+        para: 'a.status=a.rgMantida?"skipped":"accepted",a.rgMantida=!1,a.selected=!1,i(),[4,g()]'
+    },
+    {
+        nome: "resumo da fila de pedidos",
+        de: 'w=u>0?(0,E.t)(r,"crNetworkSkipped",u):""',
+        para: 'w=(u>0?(0,E.t)(r,"crNetworkSkipped",u):"")+rgApp.resumoMantidas(r)'
+    },
+    {
+        nome: "conta mantida no registro da fila",
+        de: 'return e.unfollowedSuccessfully?a.default.createElement',
+        para: 'return e.rgPulada?rgApp.mantidaNoRegistro(a.default,r,e,n+1+"/"+t.selectedResults.length):e.unfollowedSuccessfully?a.default.createElement'
+    },
+    {
+        nome: "resumo da fila",
+        de: '(0,o.t)(r,"allDone")',
+        para: 'rgApp.resumo(r,t.unfollowLog)'
+    },
+    // Idiomas: português no app, menu suspenso e a mesma escolha no painel
+    {
+        nome: "textos em português",
+        de: "t.translations={en:{",
+        para: `t.translations={pt:${JSON.stringify(TEXTOS_PT)},en:{`
+    },
+    {
+        nome: "idioma inicial",
+        de: 'if("en"===e||"es"===e||"tr"===e)return e;if("undefined"!=typeof navigator&&navigator.language){var n=navigator.language.toLowerCase();if(n.startsWith("tr"))return"tr";if(n.startsWith("es"))return"es"}',
+        para: "return rgApp.idiomaInicial(e)"
+    },
+    {
+        nome: "troca de idioma avisa o script base",
+        de: 'q=function(e){O(e),(0,x.saveLanguage)(e)}',
+        para: 'q=function(e){O(e),(0,x.saveLanguage)(e),rgApp.idiomaMudou(e)}'
+    },
+    {
+        nome: "português nas configurações do app",
+        de: 'l.default.createElement("option",{value:"tr",style:{background:"#222"}},"Türkçe (TR)")',
+        para: 'l.default.createElement("option",{value:"tr",style:{background:"#222"}},"Türkçe (TR)"),l.default.createElement("option",{value:"pt",style:{background:"#222"}},"Português (Brasil)")'
+    },
+    {
+        nome: "meses em português",
+        de: '"tr"===t?"tr-TR":"en-US"',
+        para: '"tr"===t?"tr-TR":"pt"===t?"pt-BR":"en-US"'
+    },
+    {
+        nome: "dica de marcar página (verificação)",
+        de: 'createElement("input",{title:(0,m.t)(v,"selectPage")',
+        para: 'createElement("input",{title:(0,m.t)(v,"rgMarkPage")'
+    },
+    {
+        nome: "dica de marcar todos (verificação)",
+        de: 'createElement("input",{title:(0,m.t)(v,"selectAll")',
+        para: 'createElement("input",{title:(0,m.t)(v,"rgMarkAll")'
+    },
+    {
+        nome: "dica de marcar página (pedidos)",
+        de: 'createElement("input",{title:(0,E.t)(r,"selectPage")',
+        para: 'createElement("input",{title:(0,E.t)(r,"rgMarkPage")'
+    },
+    {
+        nome: "dica de marcar todos (pedidos)",
+        de: 'createElement("input",{title:(0,E.t)(r,"selectAll")',
+        para: 'createElement("input",{title:(0,E.t)(r,"rgMarkAll")'
+    },
+    {
+        nome: "selo de conta privada no singular",
+        de: 'className:"private-indicator"},(0,c.t)(g,"private")',
+        para: 'className:"private-indicator"},(0,c.t)(g,"rgPrivate")'
+    },
+    // Avisos e pausas de segurança
+    {
+        nome: "pausa da varredura no status do painel",
+        de: 'text:(0,x.t)(U.current,"sleepingSafety",Math.round(e/1e3))',
+        para: 'text:rgApp.pausar((0,x.t)(U.current,"sleepingSafety",Math.round(e/1e3)))'
+    },
+    {
+        nome: "fim da pausa da varredura",
+        de: 'case 6:return l({show:!1}),[2]',
+        para: 'case 6:return rgApp.pausar(""),l({show:!1}),[2]'
+    },
+    {
+        nome: "pausa dos pedidos no status do painel",
+        de: 't&&Se("".concat(t," (")',
+        para: 't&&rgApp.pausar(t)&&Se("".concat(t," (")'
+    },
+    {
+        nome: "fim da pausa dos pedidos",
+        de: 'case 6:return t&&(L.current=!1),[2]',
+        para: 'case 6:return t&&(rgApp.pausar(""),L.current=!1),[2]'
+    },
+    {
+        nome: "aviso dos pedidos usa o tempo comum",
+        de: 'if(ye.show){var e=setTimeout((function(){return Ee({show:!1})}),4e3);return function(){return clearTimeout(e)}}',
+        para: ""
+    },
     // Ícones: todo símbolo de texto e SVG fora do padrão dá lugar aos desenhos do script base (rgSvg)
     {
-        nome: "ícone do idioma na verificação",
-        de: '"\uD83C\uDF10 ",v.toUpperCase()',
-        para: 'rgApp.icone(s.default,"globe"),v.toUpperCase()'
+        nome: "menu de idiomas na verificação",
+        inicio: 's.default.createElement("button",{className:"copy-list",type:"button",title:(0,m.t)(v,"en"===v?',
+        fim: '"\uD83C\uDF10 ",v.toUpperCase())',
+        sha256: "4462ef7182b0e9b6151a42403193474abed8864e58e027e53106857102415ed1",
+        para: 'rgApp.menuIdioma(s.default,v,w)'
     },
+
     {
-        nome: "ícone do idioma nos pedidos",
-        de: '"\uD83C\uDF10 ",r.toUpperCase()',
-        para: 'rgApp.icone(d.default,"globe"),r.toUpperCase()'
+        nome: "menu de idiomas nos pedidos",
+        inicio: 'd.default.createElement("button",{className:"copy-list",type:"button",title:(0,E.t)(r,"en"===r?',
+        fim: '"\uD83C\uDF10 ",r.toUpperCase())',
+        sha256: "c7fee07538b20f09edf8fb39770232a6255f721de9b2edd2607496ce9bd82473",
+        para: 'rgApp.menuIdioma(d.default,r,i)'
     },
+
     {
         nome: "nome acessível das configurações na verificação",
         de: 'className:"icon-button",type:"button",title:(0,m.t)(v,"settings")',
@@ -749,10 +854,13 @@ export const AJUSTES = [
         para: 'className:"scan-warning-banner scan-incomplete-banner",role:"alert"},rgApp.icone(o.default,"alert"),'
     },
     {
-        nome: "ícones do aviso do app",
-        de: 'a.default.createElement("p",{className:"toast__message"},o),a.default.createElement("button",{className:"toast__close-button",onClick:l,title:"close"},"×")',
-        para: 'a.default.createElement("p",{className:"toast__message"},rgApp.iconeDoAviso(a.default,i),a.default.createElement("span",null,o)),a.default.createElement("button",{className:"toast__close-button",type:"button",onClick:l,title:rgApp.fechar(),"aria-label":rgApp.fechar()},rgApp.icone(a.default,"close",16,!0))'
+        nome: "aviso do app com ícone, tempo e pausa",
+        inicio: 't.Toast=function(e){var t=e.show,',
+        fim: 'onClick:l,title:"close"},"×"))}',
+        sha256: "8575d041d8c8d11e659090855eb0d0bf5f8cad7a5f17d21461d8c2c6409ff4b7",
+        para: 't.Toast=function(e){return rgApp.aviso(a.default,e)}'
     },
+
     {
         nome: "faixa do projeto na tela inicial",
         de: 'a.default.createElement("section",{className:"launch-screen"},',

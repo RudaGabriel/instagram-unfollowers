@@ -34,39 +34,47 @@ const RELOGIO_NA_PAGINA = `{
 export const COOKIE = "ds_user_id=1; csrftoken=falso";
 const TOKENS = '<script>"DTSGInitialData",[],{"token":"falso"} "LSD",[],{"token":"falso"}</script>';
 
-export const carregarApp = ({ idioma = "en-US", armazenamento = {}, cookie = COOKIE, tokens = true, rede, travas, inicio = AGORA } = {}) => {
+const RELACAO = seguido => ({ body: { status: "ok", following: true, followed_by: seguido, outgoing_request: false } });
+// "segue(id)" responde se a conta segue o usuário, na consulta anterior a cada unfollow. Com null, a consulta vai para "rede".
+export const carregarApp = ({ segue = () => false, idioma = "en-US", armazenamento = {}, cookie = COOKIE, tokens = true, rede, travas, inicio = AGORA, dadosDaPagina = [] } = {}) => {
     const relogio = criarRelogio(inicio);
     const ls = criarArmazenamento(armazenamento);
     const chamadas = [];
     const alertas = [];
     const confirmacoes = [];
-    const fases = [];
+    const registros = [];
+    const registrar = (...partes) => { registros.push(partes.join(" ")); };
     const semSaida = () => {};
     const pagina = {
         __agora: relogio.now,
-        console: { log: semSaida, info: semSaida, warn: semSaida, error: semSaida, debug: semSaida },
+        console: { log: semSaida, info: semSaida, warn: registrar, error: registrar, debug: semSaida },
         navigator: { language: idioma, languages: [idioma], ...(travas ? { locks: travas } : {}) },
-        document: { cookie, documentElement: { innerHTML: tokens ? TOKENS : "" } },
+        document: {
+            cookie,
+            documentElement: { innerHTML: tokens ? TOKENS : "" },
+            querySelectorAll: () => dadosDaPagina.map(dados => ({ textContent: JSON.stringify(dados) }))
+        },
+        performance: { now: () => relogio.now() - inicio },
         localStorage: ls,
         sessionStorage: criarArmazenamento(),
         setTimeout: relogio.setTimeout,
         clearTimeout: relogio.clearTimeout,
         URL,
         URLSearchParams,
-        CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
+        CustomEvent: class {},
         alert: texto => alertas.push(texto),
         confirm: texto => { confirmacoes.push(texto); return true; },
         fetch: async (endereco, opcoes = {}) => {
             const url = String(endereco);
             const chamada = { url, metodo: opcoes.method || "GET", corpo: opcoes.body };
             chamadas.push(chamada);
-            const simulada = rede ? await rede(chamada, chamadas) : undefined;
+            const simulada = segue && url.includes("/friendships/show/") ? RELACAO(segue(url.split("/show/")[1].replace("/", ""))) : rede ? await rede(chamada, chamadas) : undefined;
             if (!simulada) throw new Error(`Rede não simulada no teste: ${chamada.metodo} ${url}`);
             return resposta(simulada, url);
         }
     };
     pagina.window = pagina;
-    pagina.dispatchEvent = evento => fases.push(evento.detail.phase);
+    pagina.dispatchEvent = semSaida;
     vm.createContext(pagina);
     vm.runInContext(RELOGIO_NA_PAGINA, pagina);
     montarCodigo().runInContext(pagina);
@@ -83,14 +91,13 @@ export const carregarApp = ({ idioma = "en-US", armazenamento = {}, cookie = COO
 
     return {
         rgApp: pagina.__rgApp,
-        pagina,
         relogio,
         ls,
         chamadas,
         envios,
         alertas,
         confirmacoes,
-        fases,
+        registros,
         interno,
         utils: modulo("t.unfollowUser=function"),
         guarda: modulo("t.loadWhitelist=function"),
@@ -106,9 +113,7 @@ export const OK_UNFOLLOW = { body: { status: "ok", friendship_status: { followin
 // Monta um lote de unfollow como o app faz, com o envio real do bundle (utils.unfollowUser) e a guarda real.
 export const iniciarLote = (app, selecionadas, { whitelist = [], entre = 1000, pausa = 60000 } = {}) => {
     let estado = app.interno({ status: "unfollowing", percentage: 0, unfollowLog: [], selectedResults: selecionadas, whitelistedResults: whitelist });
-    const avisos = [];
     const lote = {
-        avisos,
         get estado() { return estado; },
         get enviados() { return app.envios().map(destino); },
         get terminou() { return Boolean(estado.aborted || estado.rgFim); },
@@ -119,7 +124,7 @@ export const iniciarLote = (app, selecionadas, { whitelist = [], entre = 1000, p
     lote.sair = app.rgApp.iniciarLote({
         estado,
         set: mudar => { estado = mudar(estado); },
-        toast: aviso => { if (aviso.show) avisos.push(aviso.text); },
+        toast: () => {},
         tempos: { current: { timeBetweenUnfollows: entre, timeToWaitAfterFiveUnfollows: pausa } },
         idioma: { current: "en" },
         util: app.utils,

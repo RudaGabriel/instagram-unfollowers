@@ -64,7 +64,7 @@ describe("ícones em SVG", () => {
             ...FINAL.matchAll(/rgApp\.icone\(\w+\.default,"(\w+)"(?:,(\d+))?/g),
             ...FINAL.matchAll(/rgApp\.seta\(\w+\.default,"(\w+)"/g)
         ];
-        assert.ok(usos.length > 40, `só ${usos.length} usos encontrados`);
+        assert.ok(usos.length > 35, `só ${usos.length} usos encontrados`);
         for (const [trecho, nome, tamanho = "16"] of usos) {
             assert.ok(nomes.has(nome), trecho);
             assert.ok(["14", "16", "17", "20"].includes(tamanho), trecho);

@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { sha256 } from "../../scripts/upstream-patches.mjs";
 
 export const RAIZ = fileURLToPath(new URL("../../", import.meta.url));
@@ -23,7 +23,6 @@ export const criarRepo = () => {
     const cenarioArquivo = caminho("cenario.json");
 
     const repo = {
-        dir,
         ler: nome => fs.readFileSync(caminho(nome), "utf8"),
         existe: nome => fs.existsSync(caminho(nome)),
         gravar: (nome, texto) => { fs.mkdirSync(path.dirname(caminho(nome)), { recursive: true }); fs.writeFileSync(caminho(nome), texto); },

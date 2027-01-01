@@ -20,6 +20,7 @@ export const carregarBase = (nomes, { pagina = documento(), caminho = "/explore/
     const relogio = criarRelogio(AGORA);
     const ls = criarArmazenamento(armazenamento);
     const avisos = [];
+    const janelas = [];
     const intervalos = [];
     const contexto = {
         __agora: relogio.now,
@@ -31,7 +32,7 @@ export const carregarBase = (nomes, { pagina = documento(), caminho = "/explore/
         setInterval: (fn, ms) => intervalos.push({ fn, ms, ativo: true }),
         clearInterval: id => { if (intervalos[id - 1]) intervalos[id - 1].ativo = false; },
         showCascadeAlert: texto => avisos.push(texto),
-        showNeonAlert: texto => avisos.push(texto),
+        showNeonAlert: texto => janelas.push(texto),
         RG_TXT: { parou: "parou" },
         ...extras
     };
@@ -40,5 +41,5 @@ export const carregarBase = (nomes, { pagina = documento(), caminho = "/explore/
     vm.runInContext("{const R=Date;Date=class extends R{constructor(...a){super(...(a.length?a:[__agora()]))}static now(){return __agora()}}}", contexto);
     const partes = nomes.map(declaracao).sort((a, b) => a.inicio - b.inicio).map(parte => parte.texto);
     vm.runInContext(`${partes.join("\n")}\nglobalThis.__base={${nomes.join(",")}};`, contexto);
-    return { ...contexto.__base, relogio, ls, avisos, intervalos };
+    return { ...contexto.__base, relogio, ls, avisos, janelas, intervalos };
 };

@@ -1,7 +1,11 @@
 // Proteções do unfollow (scripts/upstream-runtime.js), rodando junto do bundle aprovado já ajustado.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
 import { AGORA, drenar } from "./apoio/falsos.mjs";
+import { aplicarAjustes } from "../scripts/upstream-patches.mjs";
+import { BUNDLE } from "./apoio/repo.mjs";
 import { carregarApp, conta, contas, destino, iniciarLote, COOKIE, OK_UNFOLLOW } from "./apoio/app.mjs";
 
 const HORA = 36e5;
@@ -357,10 +361,11 @@ describe("varredura incompleta", () => {
         assert.equal((await conferir(app, pagina(50), "a")).ok, false);
     });
 
-    test("sem o total do perfil reprova, depois de tentar três vezes", async () => {
-        const app = abrir({ rede: () => ({ status: 429, body: {} }) });
-        assert.equal((await conferir(app, pagina(3), undefined)).ok, false);
-        assert.equal(app.chamadas.length, 3);
+    test("página com contas, has_more verdadeiro e sem cursor não é fim de lista", async () => {
+        const app = comTotal(12);
+        assert.equal((await conferir(app, pagina(12, { has_more: true }), undefined)).ok, false);
+        assert.match(app.rgApp.comMotivo("en", "x"), /did not send the rest of the list/);
+        assert.equal((await conferir(comTotal(12), pagina(12, { has_more: false, next_max_id: "a" }), undefined)).ok, true);
     });
 
     test("falha passageira no total é repetida e a lista completa passa", async () => {
@@ -372,6 +377,231 @@ describe("varredura incompleta", () => {
         const app = abrir({ rede: () => perfil(3, 3) });
         assert.equal((await conferir(app, { ok: false }, undefined)).ok, false);
         assert.equal(app.chamadas.length, 0);
+    });
+});
+
+describe("total do perfil indisponível", () => {
+    const pagina = (quantas, extra = {}) => ({ ok: true, page: { users: Array.from({ length: quantas }, (_, i) => ({ pk: String(i + 1) })), has_more: false, ...extra } });
+    const totais = (seguidores, seguindo) => ({ body: { user: { pk: "1", follower_count: seguidores, following_count: seguindo } } });
+    // Varre seguidores e seguindo, como o app, e devolve se cada lista passou.
+    const varrer = async (app, seguidores = 12, seguindo = 50) => {
+        const passou = {};
+        for (const [tipo, quantas] of [["followers", seguidores], ["following", seguindo]]) {
+            let saida;
+            app.rgApp.conferirPagina(tipo, pagina(quantas), undefined, app.utils).then(valor => { saida = valor; });
+            await app.relogio.ate(() => saida);
+            passou[tipo] = saida.ok;
+            if (!saida.ok) break;
+        }
+        return passou;
+    };
+    const respostas = [
+        ["400", { status: 400, body: { message: "useragent mismatch", status: "fail" } }, "HTTP 400: useragent mismatch", 2],
+        ["401", { status: 401, body: {} }, "HTTP 401: resposta sem os totais", 2],
+        ["404", { status: 404, body: "<html></html>" }, "HTTP 404: resposta que não é JSON", 2],
+        ["429", { status: 429, body: { message: "Please wait a few minutes" } }, "HTTP 429: Please wait a few minutes", 2],
+        ["500", { status: 500, body: "" }, "HTTP 500: resposta que não é JSON", 6],
+        ["200 sem os campos", { body: { user: { pk: "1" }, status: "ok" } }, "HTTP 200: resposta sem os totais", 2],
+        ["200 em HTML", { body: "<html></html>" }, "HTTP 200: resposta que não é JSON", 2]
+    ];
+    for (const [nome, simulada, erro, pedidos] of respostas) {
+        test(`${nome} com 12 contas: a varredura conclui, sem aviso na tela, e o status vai para o console`, async () => {
+            const app = abrir({ rede: () => simulada });
+            assert.deepEqual(await varrer(app), { followers: true, following: true });
+            assert.equal(app.chamadas.length, pedidos);
+            assert.equal(app.rgApp.comMotivo("en", "The scan is complete."), "The scan is complete.");
+            assert.equal(app.alertas.length + app.confirmacoes.length, 0);
+            assert.ok(app.registros.some(linha => linha.includes(`(${erro})`)), app.registros.join("\n"));
+            assert.match(app.registros.at(-1), /followers \(12 recebidas\), following \(50 recebidas\)/);
+        });
+    }
+
+    test("falha de rede é repetida e a varredura conclui", async () => {
+        const app = abrir({ rede: () => { throw new TypeError("Failed to fetch"); } });
+        assert.deepEqual(await varrer(app), { followers: true, following: true });
+        assert.equal(app.chamadas.length, 6);
+        assert.match(app.registros[0], /falha de rede/);
+    });
+
+    test("o registro do erro não leva tokens, endereços nem marcação", async () => {
+        const segredo = "AQF4kZ9xT2mLw8vN3bR7cY1dH6gJ5";
+        const app = abrir({ rede: () => ({ status: 403, body: { message: `Denied <b>csrftoken=abc123</b> ${segredo} https://x.test/?t=1 ${"palavra ".repeat(40)}` } }) });
+        await varrer(app);
+        assert.match(app.registros[0], /HTTP 403: Denied/);
+        assert.ok(app.registros[0].length < 160);
+        assert.doesNotMatch(app.registros.join(" "), /abc123|AQF4|x\.test|[<>]/);
+    });
+
+    test("12 de 60 segue bloqueado, inclusive se o total só aparecer no fim", async () => {
+        assert.deepEqual(await varrer(abrir({ rede: () => totais(60, 50) })), { followers: false });
+        const tarde = abrir({ rede: (_, todas) => todas.length === 1 ? { status: 429, body: {} } : totais(60, 50) });
+        assert.deepEqual(await varrer(tarde), { followers: true, following: false });
+        assert.match(tarde.rgApp.comMotivo("en", ""), /returned 12 of 60/);
+    });
+
+    test("o total de seguindo lido no fim dos seguidores evita outro pedido", async () => {
+        const app = abrir({ rede: () => totais(12, 50) });
+        assert.deepEqual(await varrer(app), { followers: true, following: true });
+        assert.equal(app.chamadas.length, 1);
+    });
+
+    describe("dados da página", () => {
+        const dados = (pk, seguidores, seguindo) => [{ require: [["x", null, [{ user: { pk, follower_count: seguidores, following_count: seguindo } }]]] }];
+
+        test("totais da conta logada dispensam o pedido", async () => {
+            const app = abrir({ dadosDaPagina: dados("1", 12, 50) });
+            assert.deepEqual(await varrer(app), { followers: true, following: true });
+            assert.equal(app.chamadas.length, 0);
+        });
+
+        test("totais de outra conta não são usados", async () => {
+            const app = abrir({ dadosDaPagina: dados("2", 60, 50), rede: () => totais(12, 50) });
+            assert.deepEqual(await varrer(app), { followers: true, following: true });
+            assert.equal(app.chamadas.length, 1);
+        });
+
+        test("total que acusa falta é conferido no perfil e, sem resposta, bloqueia", async () => {
+            const antigo = abrir({ dadosDaPagina: dados("1", 60, 50), rede: () => totais(12, 50) });
+            assert.deepEqual(await varrer(antigo), { followers: true, following: true });
+            const app = abrir({ dadosDaPagina: dados("1", 60, 50), rede: () => ({ status: 400, body: {} }) });
+            assert.deepEqual(await varrer(app), { followers: false });
+        });
+
+        test("página aberta há mais de uma hora não vale", async () => {
+            const app = abrir({ dadosDaPagina: dados("1", 12, 50), rede: () => totais(60, 50) });
+            app.relogio.passar(HORA);
+            assert.deepEqual(await varrer(app), { followers: false });
+        });
+    });
+});
+
+// O unfollow só é enviado depois de o Instagram responder que a conta não segue o usuário.
+describe("consulta antes de cada unfollow", () => {
+    const mostrar = resposta => ({ segue: null, rede: (chamada, todas) => chamada.metodo === "POST" ? OK_UNFOLLOW : resposta(chamada, todas) });
+
+    test("cada conta é consultada logo antes do próprio envio", async () => {
+        const app = abrir();
+        const lote = iniciarLote(app, contas(2));
+        await lote.fim();
+        const ordem = app.chamadas.filter(({ url }) => /friendships\/(?:show|destroy)/.test(url)).map(({ url }) => url.match(/(show|destroy)\/(\d+)/).slice(1).join(" "));
+        assert.deepEqual(ordem, ["show 10", "destroy 10", "show 11", "destroy 11"]);
+    });
+
+    test("quem segue o usuário é mantido, avisado no registro e fora do limite", async () => {
+        const app = abrir({ segue: id => id === "11" });
+        const lote = iniciarLote(app, contas(3));
+        await lote.fim();
+        assert.deepEqual(lote.enviados, ["10", "12"]);
+        assert.equal(enviosGravados(app).length, 2);
+        assert.equal(lote.estado.unfollowLog[1].rgPulada, "mantidaSegue");
+        assert.equal(lote.estado.percentage, 100);
+        assert.equal(app.rgApp.resumo("en", lote.estado.unfollowLog), app.rgApp.txt("en", "resumo", 2, 0) + app.rgApp.txt("en", "resumoSeguem", 1));
+    });
+
+    test("conta mantida também respeita o intervalo antes da próxima", async () => {
+        const app = abrir({ segue: () => true });
+        const lote = iniciarLote(app, contas(3), { entre: 5000 });
+        await lote.fim();
+        assert.equal(app.envios().length, 0);
+        assert.ok(app.relogio.now() - AGORA >= 10000);
+    });
+
+    for (const [nome, resposta, motivo] of [
+        ["erro 500", { status: 500, body: "erro" }, "motivoHttp"],
+        ["resposta sem o campo", { body: { following: true } }, "motivoSemCampo"],
+        ["campo que não é verdadeiro nem falso", { body: { followed_by: null } }, "motivoSemCampo"]
+    ]) {
+        test(`${nome} em 3 consultas seguidas para a fila sem nenhum envio`, async () => {
+            const app = abrir(mostrar(() => resposta));
+            const lote = iniciarLote(app, contas(5));
+            await lote.fim();
+            const { txt } = app.rgApp;
+            assert.equal(app.envios().length, 0);
+            assert.equal(lote.estado.aborted, "consulta");
+            assert.equal(lote.estado.unfollowLog.length, 3);
+            assert.equal(lote.estado.rgTexto, txt("en", "semConfirmacao", 3, txt("en", motivo, resposta.status || 200)) + txt("en", "resumoFalha", 3));
+            assert.equal(app.guarda.getBlockedUntil(), 0);
+        });
+    }
+
+    test("uma resposta válida recomeça a contagem de falhas", async () => {
+        const app = abrir(mostrar(({ url }) => url.includes("/show/12/") ? { body: { followed_by: false } } : { status: 500, body: "" }));
+        const lote = iniciarLote(app, contas(5));
+        await lote.fim();
+        assert.deepEqual(lote.enviados, ["12"]);
+        assert.equal(lote.estado.rgFim, true);
+    });
+
+    for (const [nome, resposta, aborted] of [
+        ["401", { status: 401, body: {} }, "sessao"],
+        ["403", { status: 403, body: "<html>Forbidden</html>" }, "blocked"],
+        ["429", { status: 429, body: {} }, "blocked"],
+        ["checkpoint_required", { status: 400, body: { message: "checkpoint_required" } }, "blocked"],
+        ["redirecionamento para o login", { url: "https://www.instagram.com/accounts/login/", body: "<html></html>" }, "sessao"]
+    ]) {
+        test(`${nome} na consulta para a fila na hora`, async () => {
+            const app = abrir(mostrar(() => resposta));
+            const lote = iniciarLote(app, contas(3));
+            await lote.fim();
+            assert.equal(app.chamadas.length, 1);
+            assert.equal(lote.estado.aborted, aborted);
+            assert.equal(app.guarda.getBlockedUntil(), aborted === "blocked" ? app.relogio.now() + DIA : 0);
+        });
+    }
+
+    test("Parar ou proteger a conta durante a consulta impede o envio", async () => {
+        const parada = abrir(mostrar(() => { parada.rgApp.parar(); return { body: { followed_by: false } }; }));
+        const lote = iniciarLote(parada, contas(2));
+        await lote.fim();
+        assert.equal(parada.envios().length, 0);
+        assert.equal(lote.estado.aborted, "parado");
+
+        const protegida = abrir(mostrar(({ url }) => {
+            if (url.includes("/show/10/")) protegida.ls.setItem(WHITELIST, JSON.stringify([conta(10)]));
+            return { body: { followed_by: false } };
+        }));
+        const outro = iniciarLote(protegida, contas(2));
+        await outro.fim();
+        assert.deepEqual(outro.enviados, ["11"]);
+    });
+});
+
+describe("idioma das mensagens", () => {
+    test("sem escolha salva, o app segue o idioma do navegador", () => {
+        for (const [navegador, esperado] of [["pt-PT", "pt"], ["es-MX", "es"], ["tr", "tr"], ["fr-FR", "en"], ["en-GB", "en"]]) {
+            const { rgApp } = abrir({ idioma: navegador });
+            assert.equal(rgApp.idiomaInicial(null), esperado, navegador);
+            assert.equal(rgApp.idiomaInicial("tr"), "tr", navegador);
+            assert.equal(rgApp.idiomaInicial("xx"), esperado, navegador);
+        }
+    });
+
+    test("o português tem todos os textos do app, com a mesma quantidade de valores", () => {
+        const bundle = aplicarAjustes(BUNDLE);
+        const inicio = bundle.indexOf("t.translations={") + "t.translations=".length;
+        const textos = vm.runInNewContext(`(${bundle.slice(inicio, bundle.indexOf("}},135:function", inicio) + 1)})`);
+        const valores = texto => texto.split("%s").length;
+        assert.deepEqual(Object.keys(textos.pt).sort(), Object.keys(textos.en).sort());
+        for (const chave of Object.keys(textos.en)) assert.equal(valores(textos.pt[chave]), valores(textos.en[chave]), chave);
+    });
+
+    test("segue o idioma do app, e não o do navegador", () => {
+        const { rgApp } = abrir({ idioma: "pt-BR" });
+        assert.deepEqual(["en", "es", "tr", "pt", "xx"].map(idioma => rgApp.txt(idioma, "parar")), ["Stop", "Detener", "Durdur", "Parar", "Stop"]);
+    });
+
+    test("todo idioma tem todos os textos, com a mesma quantidade de valores", () => {
+        const { rgApp } = abrir();
+        const codigo = fs.readFileSync(new URL("../scripts/upstream-runtime.js", import.meta.url), "utf8");
+        const chaves = [...codigo.slice(codigo.indexOf("        pt: {"), codigo.indexOf("        en: {")).matchAll(/^ {12}(\w+): "/gm)].map(([, chave]) => chave);
+        assert.ok(chaves.length > 20);
+        const valores = texto => texto.split("%s").length;
+        for (const chave of chaves) {
+            for (const idioma of ["pt", "es", "tr"]) {
+                assert.equal(valores(rgApp.txt(idioma, chave)), valores(rgApp.txt("en", chave)), `${idioma}.${chave}`);
+                assert.notEqual(rgApp.txt(idioma, chave), rgApp.txt("en", chave), `${idioma}.${chave}`);
+            }
+        }
     });
 });
 
@@ -436,16 +666,18 @@ describe("última varredura salva", () => {
 // A tela de pedidos pendentes usa o cancelamento real do bundle (cancelFollowRequest).
 describe("fila de pedidos pendentes", () => {
     const pendente = { body: { following: false, outgoing_request: true, is_private: true } };
-    const aceito = { body: { following: true, outgoing_request: false, is_private: true } };
+    const aceito = { body: { following: true, followed_by: false, outgoing_request: false, is_private: true } };
+    const mutuo = { body: { following: true, followed_by: true, outgoing_request: false, is_private: true } };
     const resolvido = { body: { following: false, outgoing_request: false } };
 
     const fila = ({ show = pendente, envio = OK_UNFOLLOW, ...opcoes } = {}) =>
-        abrir({ rede: chamada => chamada.url.includes("/friendships/show/") ? show : envio, ...opcoes });
+        abrir({ segue: null, rede: chamada => chamada.url.includes("/friendships/show/") ? show : envio, ...opcoes });
 
     const cancelar = (app, { relacao = "pending", nomes = [], ...contexto } = {}) =>
         app.pedidos.cancelFollowRequest("10", "conta_10", "falso", "1", relacao, {
             dados: app.guarda,
             lista: { loadCancelWhitelist: () => app.interno(nomes) },
+            util: app.utils,
             idioma: "en",
             parado: () => false,
             protegida: () => false,
@@ -465,14 +697,47 @@ describe("fila de pedidos pendentes", () => {
         assert.equal(enviosGravados(app).length, 1);
     });
 
-    for (const [nome, show] of [["pedido já aceito", aceito], ["conferência que falhou", { status: 500, body: "erro" }]]) {
-        test(`${nome} com o limite cheio não é enviado`, async () => {
-            const app = fila({ show, armazenamento: { [ENVIOS]: historico(200) } });
-            const saida = await cancelar(app);
-            assert.equal(saida.motivo, "limite");
+    test("pedido já aceito com o limite cheio não é enviado", async () => {
+        const app = fila({ show: aceito, armazenamento: { [ENVIOS]: historico(200) } });
+        assert.equal((await cancelar(app)).motivo, "limite");
+        assert.equal(app.envios().length, 0);
+    });
+
+    test("quem já aceitou e segue o usuário é mantido, sem contar no limite", async () => {
+        const app = fila({ show: mutuo });
+        const saida = await cancelar(app);
+        assert.equal(saida.motivo, "mantida");
+        assert.equal(saida.texto, app.rgApp.txt("en", "mantidaSegue", "conta_10"));
+        assert.equal(app.envios().length, 0);
+        assert.equal(enviosGravados(app).length, 0);
+    });
+
+    for (const [nome, show] of [["consulta que falhou", { status: 500, body: "erro" }], ["resposta sem o campo followed_by", { body: { following: true } }]]) {
+        test(`${nome}: a conta é mantida, e a terceira seguida para a fila`, async () => {
+            const app = fila({ show });
+            assert.equal((await cancelar(app, { relacao: "following" })).motivo, "mantida");
+            assert.equal((await cancelar(app, { relacao: "following" })).motivo, "mantida");
+            const terceira = await cancelar(app, { relacao: "following" });
+            assert.equal(terceira.motivo, "consulta");
+            assert.match(terceira.texto, show.status ? /HTTP 500/ : /HTTP 200/);
             assert.equal(app.envios().length, 0);
+            assert.equal(app.rgApp.resumoMantidas("en"), app.rgApp.txt("en", "resumoFalha", 3));
         });
     }
+
+    test("a fila seguinte recomeça a contagem de falhas", async () => {
+        const app = fila({ show: { status: 500, body: "erro" } });
+        for (let i = 0; i < 2; i++) await cancelar(app, { relacao: "following" });
+        let saida;
+        await app.rgApp.comTrava("en", () => {}, async () => { saida = await cancelar(app, { relacao: "following" }); });
+        assert.equal(saida.motivo, "mantida");
+    });
+
+    test("o app marca a conta mantida como ignorada, espera o intervalo e segue", () => {
+        const bundle = aplicarAjustes(BUNDLE);
+        assert.ok(bundle.includes('"mantida"===v.motivo?(a.rgMantida=!0,Se(v.texto,"warning"),h="resolved",[3,14])'));
+        assert.ok(bundle.includes('case 14:return"resolved"!==h?[3,16]:(a.status=a.rgMantida?"skipped":"accepted",a.rgMantida=!1,a.selected=!1,i(),[4,g()])'));
+    });
 
     test("pedido que já não existe não é enviado", async () => {
         const app = fila({ show: resolvido });
@@ -543,7 +808,7 @@ describe("fila de pedidos pendentes", () => {
     }
 
     test("página sem os dados da sessão devolve AUTH sem enviar", async () => {
-        const app = abrir({ tokens: false, rede: chamada => chamada.url.includes("/show/") ? pendente : { body: "<html></html>" } });
+        const app = abrir({ segue: null, tokens: false, rede: chamada => chamada.url.includes("/show/") ? pendente : { body: "<html></html>" } });
         assert.equal(await cancelar(app), "AUTH");
         assert.equal(app.envios().length, 0);
     });

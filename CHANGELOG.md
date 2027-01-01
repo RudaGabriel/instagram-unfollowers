@@ -7,6 +7,13 @@
 - Textos da interface em tom formal.
 - Paginação acessível por teclado: o link de paginação do aplicativo passa a ser um botão, usável pelo teclado e pelo leitor de tela.
 - Novo banner e novo README, com versão em inglês.
+- Consulta antes de cada unfollow, no lote e nas solicitações já aceitas: quem segue o usuário é mantido e não conta no limite. Sem confirmação, a conta também é mantida, e 3 falhas seguidas interrompem a fila. O resumo final informa quantas contas foram mantidas e por quê.
+- Aplicativo, painel e avisos em português do Brasil, inglês, espanhol e turco. O idioma segue o do navegador e pode ser escolhido em um menu com bandeiras no aplicativo; a escolha vale também para o painel.
+- Painel recolhido em uma aba na borda esquerda, no lugar da barra no rodapé. Abre junto à borda e fecha pela seta ou pela tecla Esc.
+- Um só botão para Marcar todos, Desmarcar todos e Parar, e o botão Reduzir lista passa a alternar com Aumentar lista.
+- Com a função Seguir continuamente ativada, o aplicativo de verificação não é aberto, e um aviso pede que ela seja desativada antes.
+- Avisos do aplicativo fecham sozinhos em cerca de 6 segundos, com pausa ao passar o mouse ou focar. A pausa de segurança também aparece no status do painel.
+- O aviso de Seguir continuamente ativado (ao clicar em Detectar ou Verificar) e os três avisos de função interrompida (lista não carregada, registro não gravado e botão Seguir não encontrado) passam a ser avisos que fecham sozinhos em 15 segundos, com botão para fechar, sem bloquear a tela. No caso de função interrompida, o motivo continua no painel.
 
 ## 8.1798698258334 (31/12/2026)
 
