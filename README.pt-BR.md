@@ -30,24 +30,28 @@
 
 O Instagram não apresenta, em um único lugar, as contas que deixaram de seguir o usuário ou que nunca o seguiram de volta. O **Instagram Unfollowers** adiciona ao instagram.com um **painel flutuante** que abre o aplicativo InstagramUnfollowers, lista essas contas e permite **deixar de segui-las em lote**, com limite a cada 24 horas e lista de proteção. O painel também oculta publicações patrocinadas e reúne outras ferramentas de navegação.
 
-![Lista de contas que não seguem de volta no aplicativo InstagramUnfollowers, com o painel RG Tools aberto à direita](assets/capturas/principal.png)
+![Lista de contas que não seguem de volta no aplicativo InstagramUnfollowers, com o painel RG Tools aberto à esquerda](assets/capturas/principal.png)
 
 ## <img src="assets/icones/capturas.svg" alt="" width="24" height="24" align="absmiddle"> Capturas de tela
 
-As capturas foram feitas com o script em uma página de teste, com contas fictícias. Elas são de uma versão anterior, em que o aplicativo aparecia em inglês e o painel virava uma barra no rodapé.
+As capturas foram feitas com o script em uma página de teste, com contas fictícias.
 
 | Tela inicial | Lista de resultados |
 |---|---|
-| ![Tela inicial do aplicativo, com o botão Run Scan, a área Manage Pending Requests e a barra do painel no rodapé](assets/capturas/inicial.png) | ![Resultado da verificação, com filtros, contadores, três contas selecionadas e o botão Unfollow](assets/capturas/lista.png) |
+| ![Tela inicial do aplicativo, com o botão Iniciar verificação, a área Gerenciar solicitações pendentes e o painel recolhido na borda esquerda](assets/capturas/inicial.png) | ![Resultado da verificação, com filtros, contadores, três contas selecionadas e o botão Deixar de seguir](assets/capturas/lista.png) |
 
 | Painel do script | Configurações |
 |---|---|
-| ![Painel RG Tools com os botões Detectar quem não segue de volta, Marcar todos, Ocultar anúncios, Reduzir lista, Voltar ao topo e Seguir continuamente](assets/capturas/painel.png) | ![Janela Configurações com o intervalo, os limites de contas seguidas e as opções de atualização](assets/capturas/configuracoes.png) |
+| ![Painel RG Tools com os botões Detectar quem não segue de volta, Marcar todos, Reduzir lista, Voltar ao topo, Ocultar anúncios e Seguir continuamente](assets/capturas/painel.png) | ![Janela Configurações com o intervalo, os limites de contas seguidas e as opções de atualização](assets/capturas/configuracoes.png) |
+
+| Menu de idiomas | Resultado do lote |
+|---|---|
+| ![Menu de idiomas aberto na barra do aplicativo, com English, Español, Türkçe e Português (Brasil)](assets/capturas/idiomas.png) | ![Fila concluída, com três contas que deixaram de ser seguidas, uma conta mantida porque segue o usuário e o aviso correspondente no canto da tela](assets/capturas/lote.png) |
 
 **Solicitações pendentes:** os pedidos para seguir enviados pelo usuário são lidos da exportação de dados do Instagram e podem ser verificados e cancelados em lote:
 
 <p align="center">
-  <img src="assets/capturas/pedidos.png" alt="Tela Pending Requests com os pedidos agrupados por mês, a verificação em lotes e o botão Cancel / Unfollow" width="640">
+  <img src="assets/capturas/pedidos.png" alt="Tela Solicitações pendentes com os pedidos agrupados por mês, a verificação em grupos e o botão Cancelar / Deixar de seguir" width="640">
 </p>
 
 ## <img src="assets/icones/recursos.svg" alt="" width="24" height="24" align="absmiddle"> Recursos

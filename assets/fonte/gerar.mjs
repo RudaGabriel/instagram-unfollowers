@@ -16,7 +16,7 @@ const ICONES = {
     capturas: "logo", recursos: "star", instalacao: "download", uso: "checkSquare", lote: "userX", configuracoes: "sliders",
     anuncios: "shield", seguir: "userPlus", pendentes: "clock", atualizacao: "refresh", funcionamento: "recycle",
     seguranca: "checkCircle", limitacoes: "alert", problemas: "bulb", tecnologias: "globe",
-    desenvolvimento: "clipboard", autoria: "userCheck", reduzir: "zoomOut", topo: "arrowUp", minimizar: "minus"
+    desenvolvimento: "clipboard", autoria: "userCheck", reduzir: "zoomOut", topo: "arrowUp", minimizar: "chevronLeft"
 };
 
 const script = fs.readdirSync(RAIZ).find(nome => nome.endsWith(".user.js"));
@@ -38,12 +38,12 @@ const icones = () => {
 const PT = {
     idioma: "pt-BR", tela: "principal.png",
     frase: "Identifique <b>quem não segue de volta</b> no Instagram,<br>com <b>limites de segurança</b>, no próprio navegador.",
-    etiquetas: [["shield", "Lista de proteção"], ["clock", "Limite em 24 horas"], ["checkCircle", "Dados no navegador"], ["globe", "Português e inglês"]]
+    etiquetas: [["shield", "Lista de proteção"], ["clock", "Limite em 24 horas"], ["checkCircle", "Dados no navegador"], ["globe", "Quatro idiomas"]]
 };
 const EN = {
     idioma: "en-US", tela: "principal-en.png",
     frase: "Identify <b>who does not follow you back</b> on Instagram,<br>with <b>safety limits</b>, directly in the browser.",
-    etiquetas: [["shield", "Protected whitelist"], ["clock", "24-hour limit"], ["checkCircle", "Data in the browser"], ["globe", "English and Portuguese"]]
+    etiquetas: [["shield", "Protected whitelist"], ["clock", "24-hour limit"], ["checkCircle", "Data in the browser"], ["globe", "Four languages"]]
 };
 const IMAGENS = [
     { arquivo: "banner.png", largura: 2560, altura: 800, classe: "", ...PT },
